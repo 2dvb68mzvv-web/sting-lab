@@ -1,5 +1,13 @@
 'use strict';
+// Dégradés et halo partagés par les silhouettes du créateur (rouge fixe, indépendant du thème).
+const builderArt='<svg id="tb-art" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden"><defs>'+
+ '<linearGradient id="tb-skin" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#3a414c"/><stop offset="1" stop-color="#1d222a"/></linearGradient>'+
+ '<linearGradient id="tb-rest" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#6b727d"/><stop offset=".55" stop-color="#4c525c"/><stop offset="1" stop-color="#353a42"/></linearGradient>'+
+ [['1','#f0b3b5','#c77b80'],['2','#f29296','#c9575e'],['3','#f66d73','#cc3640'],['4','#fb4a53','#d0222d'],['5','#ff3b45','#c8101c']].map(([l,a,b])=>'<linearGradient id="tb-red'+l+'" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>').join('')+
+ '<filter id="tb-glow" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/><feFlood flood-color="#ff1f2d" flood-opacity=".55"/><feComposite in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+ '</defs></svg>';
 function trainingBuilder(c){
+ if(!document.getElementById('tb-art'))document.body.insertAdjacentHTML('beforeend',builderArt);
  const {safe}=c,groups=['Pectoraux','Dos','Épaules','Biceps','Triceps','Jambes','Abdos'];
  const zones={Pectoraux:['upper','pec'],Dos:['trap','lat','mid','lumbar'],Épaules:['ant','side','rear'],Biceps:['bi'],Triceps:['tri'],Jambes:['quad','ham','add','glute','calf'],Abdos:['abs','obl']};
  const title=g=>g==='Abdos'?'Abdominaux':g;
@@ -14,7 +22,7 @@ function trainingBuilder(c){
   host.querySelectorAll('[clip-path]').forEach(p=>p.setAttribute('clip-path',p.getAttribute('clip-path').replace('#','#'+prefix)));
   for(const p of host.querySelectorAll('[data-region]')){
    const v=score[p.dataset.region]||0,level=kind==='sets'?muscleLevel(v):Math.ceil(v*5);
-   p.style.fill=level?'hsl(var(--hue) '+(42+level*10)+'% '+(89-level*8)+'%)':'#505050';
+   p.dataset.level=Math.max(0,Math.min(5,level||0));
    p.style.cursor='inherit';
   }
  }
