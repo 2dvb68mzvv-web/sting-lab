@@ -27,7 +27,7 @@ function trainingBuilder(c){
  const title=g=>g==='Abdos'?'Abdominaux':g;
  const button=(act,txt,attr='')=>`<button type="button" class="btn outline sm" data-act="${act}" ${attr}>${txt}</button>`;
  const searchText=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const image=(id,large=false,muscles=null)=>movementData[id]?.art!=='-'&&Object.hasOwn(movementData,id)?`<span class="${large?'motion-full':'motion-mini'}"><img loading="lazy" decoding="async" src="movements/${encodeURIComponent(id)}.svg" alt="${large?'Démonstration du mouvement':''}">${muscles?body(muscles):''}</span>`:muscles&&Object.keys(muscles).length?`<span class="motion-mini motion-only">${body(muscles)}</span>`:'';
+ const image=(id,large=false,muscles=null)=>movementData[id]?.art!=='-'&&Object.hasOwn(movementData,id)?`<span class="${large?'motion-full':'motion-mini'}"><img loading="lazy" decoding="async" src="movements/${encodeURIComponent(id)}.svg?v=2" alt="${large?'Démonstration du mouvement':''}">${muscles?body(muscles):''}</span>`:muscles&&Object.keys(muscles).length?`<span class="motion-mini motion-only">${body(muscles)}</span>`:'';
  // Mini-silhouette : muscles principaux en rouge vif, secondaires en rouge clair, face ou dos selon la zone travaillée.
  function body(profile){
   const weight=[0,0];for(const [m,w] of Object.entries(profile)){const side=bodySide[m];if(side===0||side===1)weight[side]+=w}
