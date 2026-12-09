@@ -79,3 +79,23 @@ dialog.focus-screen:modal{position:fixed;inset:0;width:100%;height:100dvh;max-wi
 .fs-ex.partial .fs-ex-n{background:var(--accent-soft);color:var(--accent-ink)}
 .fs-ex.done{opacity:.7}.fs-ex.done .fs-ex-n{background:var(--accent);color:var(--accent-on)}
 .fs-ex.current{border-color:var(--accent);background:var(--accent-soft);opacity:1}
+
+/* Repas : il te reste, recettes, quantités rapides, récents. */
+.card:has(> .card-title + #foodGoalsProgress){display:none}
+.remaining-card .card-title{margin-bottom:10px}
+.rem-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.rem-cell{background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:12px;display:grid;gap:4px;min-width:0}
+.rem-label{font-size:12px;color:var(--muted);font-weight:700}
+.rem-value{font-size:clamp(24px,7vw,32px);font-weight:850;line-height:1.1;font-variant-numeric:tabular-nums}.rem-value small{font-size:13px;color:var(--muted);font-weight:600}
+.rem-sub{font-size:11px;color:var(--muted)}.rem-cell .goal-track{margin-top:6px;height:7px}.rem-cell .goal-track i{background:var(--accent)}
+.rem-cell.over .rem-value{color:var(--accent-ink)}
+.rem-after{font-size:12px;font-weight:750;color:var(--accent);margin-top:4px}
+.rem-ideas{margin-top:12px}.rem-ideas p{margin:0 0 8px}
+.idea{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:center;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--ink);min-height:44px}
+.idea strong{grid-column:1;font-size:14px;overflow-wrap:anywhere}.idea small{grid-column:1;font-size:12px;color:var(--muted)}.idea::after{content:"+ Ajouter";grid-column:2;grid-row:1 / span 2;font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap}
+.quick-title{margin:6px 0 2px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px}
+.qty-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}
+.qty-chip{min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:12px;font-weight:750}
+.qty-chip.habit{border-color:var(--accent-border)}.qty-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-on)}
+#recipeCard .item-detail{line-height:1.5}
+#foodMatches .food-match{justify-content:start;justify-items:start}

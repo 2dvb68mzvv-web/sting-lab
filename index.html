@@ -291,7 +291,7 @@ function renderBackupStatus(){const d=localStorage.getItem('sting_lab_lastExport
 function setFormInput(form,key,value){const item=form.elements.namedItem(key);if(item)item.value=value===null||value===undefined?'':value}
 function resetFoodForm(){const f=$('#foodForm');f.reset();setFormInput(f,'date',view.foodDate);setFormInput(f,'editingId','');$('#foodFormHeading').textContent='Saisie rapide';$('#foodSave').textContent='+ Enregistrer';$('#foodCancel').classList.add('hidden')}
 function editFood(id){const record=db.food.find(x=>String(x.id)===String(id));if(!record)return;if(record.ingredients?.length){resetFoodForm();editCatalogMeal(record);return}resetCatalog();go('food');const f=$('#foodForm');['date','name','qty','kcal','protein','carbs','fat','waterMl'].forEach(k=>setFormInput(f,k,record[k]??''));setFormInput(f,'editingId',record.id);view.foodDate=record.date;$('#foodFormHeading').textContent='Modifier la saisie';$('#foodSave').textContent='✓ Enregistrer les modifications';$('#foodCancel').classList.remove('hidden');renderFood();f.scrollIntoView({behavior:'smooth',block:'start'})}
-function renderFood(){syncFoodDay();const form=$('#foodForm');if(!form.elements.namedItem('editingId').value)setFormInput(form,'date',view.foodDate);const date=form.elements.namedItem('date').value||view.foodDate;renderGoalProgress();const total=foodTotal(date);$('#foodWaterTotal').textContent=fmt(total.water,0)+' ml';$('#waterSet').value=total.waterManual?total.waterManual:'';$('#foodDayCount').textContent=`${total.entries} ${plural(total.entries,'entrée','entrées')}`;$('#foodDayStats').innerHTML=[infoCell('Calories',fmt(total.kcal,0)+' kcal'),infoCell('Protéines',fmt(total.protein)+' g'),infoCell('Glucides',fmt(total.carbs)+' g'),infoCell('Lipides',fmt(total.fat)+' g'),infoCell('Eau',fmt(total.water,0)+' ml')].join('');const items=db.food.filter(x=>x.date===date).slice().reverse();$('#foodDayList').innerHTML=items.length?items.map((r,i)=>`<div class="list-item"><div class="row top"><div><div class="item-title">${r.name?safe(r.name):`Saisie ${items.length-i}`}</div><div class="item-detail">${safe(r.qty||'')} ${mealMetrics(r)} ${n(r.waterMl)?'· 💧 '+fmt(r.waterMl,0)+' ml':''}</div></div><div class="actions"><button type="button" class="btn secondary sm" data-favorite-save="${safe(r.id)}">☆ Favori</button><button type="button" class="btn outline sm" data-edit-food="${safe(r.id)}" aria-label="Modifier la saisie">Modifier</button><button type="button" class="btn secondary sm" data-delete-type="food" data-id="${safe(r.id)}" aria-label="Supprimer la saisie">×</button></div></div></div>`).join(''):'<div class="empty">Aucune saisie alimentaire pour cette date.</div>';const label=$('#foodMonthLabel');label.textContent=monthName(view.foodMonth);$('#foodMetricChips [data-food-metric]')?.classList;$$('[data-food-metric]').forEach(b=>b.classList.toggle('active',b.dataset.foodMetric===view.foodMetric));const metric=view.foodMetric,meta=foodMetrics[metric],p=metricDays(view.foodMonth,metric),s=summaryValues(p);drawChart('#foodMonthChart',p,meta.unit,'foodChartInfo',{digits:meta.digits,month:true});$('#foodMonthSummary').innerHTML=[infoCell('Moyenne / jour renseigné',s.count?`${fmt(s.average,meta.digits)} ${meta.unit}`:'—',`${s.count} ${plural(s.count,'jour','jours')} renseigné${s.count>1?'s':''}`),infoCell('Jour le plus haut',s.high?`${fmt(s.high.value,meta.digits)} ${meta.unit}`:'—',s.high?dayName(s.high.date):''),infoCell('Jour le plus bas',s.low?`${fmt(s.low.value,meta.digits)} ${meta.unit}`:'—',s.low?dayName(s.low.date):''),infoCell('Total mensuel',s.count?`${fmt(s.total,meta.digits)} ${meta.unit}`:'—')].join('')}
+function renderFood(){syncFoodDay();renderNutritionExtras();const form=$('#foodForm');if(!form.elements.namedItem('editingId').value)setFormInput(form,'date',view.foodDate);const date=form.elements.namedItem('date').value||view.foodDate;renderGoalProgress();const total=foodTotal(date);$('#foodWaterTotal').textContent=fmt(total.water,0)+' ml';$('#waterSet').value=total.waterManual?total.waterManual:'';$('#foodDayCount').textContent=`${total.entries} ${plural(total.entries,'entrée','entrées')}`;$('#foodDayStats').innerHTML=[infoCell('Calories',fmt(total.kcal,0)+' kcal'),infoCell('Protéines',fmt(total.protein)+' g'),infoCell('Glucides',fmt(total.carbs)+' g'),infoCell('Lipides',fmt(total.fat)+' g'),infoCell('Eau',fmt(total.water,0)+' ml')].join('');const items=db.food.filter(x=>x.date===date).slice().reverse();$('#foodDayList').innerHTML=items.length?items.map((r,i)=>`<div class="list-item"><div class="row top"><div><div class="item-title">${r.name?safe(r.name):`Saisie ${items.length-i}`}</div><div class="item-detail">${safe(r.qty||'')} ${mealMetrics(r)} ${n(r.waterMl)?'· 💧 '+fmt(r.waterMl,0)+' ml':''}</div></div><div class="actions"><button type="button" class="btn secondary sm" data-favorite-save="${safe(r.id)}">☆ Favori</button><button type="button" class="btn outline sm" data-edit-food="${safe(r.id)}" aria-label="Modifier la saisie">Modifier</button><button type="button" class="btn secondary sm" data-delete-type="food" data-id="${safe(r.id)}" aria-label="Supprimer la saisie">×</button></div></div></div>`).join(''):'<div class="empty">Aucune saisie alimentaire pour cette date.</div>';const label=$('#foodMonthLabel');label.textContent=monthName(view.foodMonth);$('#foodMetricChips [data-food-metric]')?.classList;$$('[data-food-metric]').forEach(b=>b.classList.toggle('active',b.dataset.foodMetric===view.foodMetric));const metric=view.foodMetric,meta=foodMetrics[metric],p=metricDays(view.foodMonth,metric),s=summaryValues(p);drawChart('#foodMonthChart',p,meta.unit,'foodChartInfo',{digits:meta.digits,month:true});$('#foodMonthSummary').innerHTML=[infoCell('Moyenne / jour renseigné',s.count?`${fmt(s.average,meta.digits)} ${meta.unit}`:'—',`${s.count} ${plural(s.count,'jour','jours')} renseigné${s.count>1?'s':''}`),infoCell('Jour le plus haut',s.high?`${fmt(s.high.value,meta.digits)} ${meta.unit}`:'—',s.high?dayName(s.high.date):''),infoCell('Jour le plus bas',s.low?`${fmt(s.low.value,meta.digits)} ${meta.unit}`:'—',s.low?dayName(s.low.date):''),infoCell('Total mensuel',s.count?`${fmt(s.total,meta.digits)} ${meta.unit}`:'—')].join('')}
 function resetBodyForm(){const f=$('#bodyForm');f.reset();setFormInput(f,'date',today());setFormInput(f,'editingId','');$('#bodySave').textContent='Enregistrer';$('#bodyFormHeading').textContent='Nouvelle mesure';$('#bodyCancel').classList.add('hidden')}
 function editBody(id){const r=db.body.find(x=>String(x.id)===String(id));if(!r)return;go('body');const f=$('#bodyForm');['date','weight','waist','arm','chest'].forEach(k=>setFormInput(f,k,r[k]??''));setFormInput(f,'editingId',r.id);$('#bodySave').textContent='✓ Enregistrer les modifications';$('#bodyFormHeading').textContent='Modifier la mesure';$('#bodyCancel').classList.remove('hidden');f.scrollIntoView({behavior:'smooth',block:'start'})}
 function monthWeights(month){return weights().filter(w=>w.date.startsWith(month))}
@@ -446,7 +446,7 @@ estimator.addEventListener('submit',event=>{
 });
 $('#saveGoals').addEventListener('click',()=>{const cal=Number($('#calGoal').value||0),pro=Number($('#proGoal').value||0);if(!Number.isFinite(cal)||!Number.isFinite(pro)||cal<0||cal>10000||pro<0||pro>1000){alert('Objectifs incorrects.');return}update(()=>{db.goals={...db.goals,cal,pro}},'Objectifs enregistrés ✓')});
 function initSting() {
-  for (const key of ['templates','customExercises','favorites','routines']) {
+  for (const key of ['templates','customExercises','favorites','routines','recipes']) {
     if (!Array.isArray(db[key])) db[key]=[];
   }
   db.tracking={kcal:true,protein:true,creatine:true,...db.tracking};
@@ -685,6 +685,7 @@ function updateMealTotal() {
   const missingUnit=ingredients.some(item=>item.code&&!item.unit);
   $('#mealTotal').textContent=missingUnit?'Vérifie sur l’étiquette si les valeurs sont pour 100 g ou 100 ml.':(ingredients.some(item=>item.approx||item.byPiece)?'≈ ':'')+fmt(values[0],0)+' kcal · '+fmt(values[1])+' g protéines · '+fmt(values[2])+' g glucides · '+fmt(values[3])+' g lipides';
   $('#catalogSave').disabled=!ingredients.length||missingUnit;
+  renderRemaining();updateRecipeUi();
 }
 function productControls(food,i){
   if(!food.code)return '';
@@ -700,11 +701,12 @@ function ingredientUnit(food){
   return 'g';
 }
 function drawIngredients(){
-  $('#mealIngredients').innerHTML=ingredients.map((f,i)=>`<div class="subcard"><strong>${safe(f.name)}</strong><div class="small muted">${f.code?'Open Food Facts · '+safe(f.code)+(f.portion?' · Portion indiquée : '+safe(f.portion):''):pieceFor(f)?'':safe(f.portion)}</div>${pieceControls(f,i)}${productControls(f,i)}<label class="field">${f.byPiece?'Nombre de pièces':f.code&&!f.unit?'Quantité':f.grams?'Quantité ('+safe(ingredientUnit(f))+')':'Nombre de portions'}<input data-amount="${i}" type="number" step="any" min="0.001" required value="${safe(displayedAmount(f))}"></label><button type="button" class="btn outline sm" data-drop="${i}">Retirer</button></div>`).join('');
+  const history=ingredientHistory();
+  $('#mealIngredients').innerHTML=ingredients.map((f,i)=>`<div class="subcard"><strong>${safe(f.name)}</strong><div class="small muted">${f.code?'Open Food Facts · '+safe(f.code)+(f.portion?' · Portion indiquée : '+safe(f.portion):''):pieceFor(f)?'':safe(f.portion)}</div>${pieceControls(f,i)}${productControls(f,i)}<label class="field">${f.byPiece?'Nombre de pièces':f.code&&!f.unit?'Quantité':f.grams?'Quantité ('+safe(ingredientUnit(f))+')':'Nombre de portions'}<input data-amount="${i}" type="number" step="any" min="0.001" required value="${safe(displayedAmount(f))}"></label>${quantityChips(f,i,history)}<button type="button" class="btn outline sm" data-drop="${i}">Retirer</button></div>`).join('');
   updateMealTotal();
 }
 function resetCatalog(){
-  ingredients=[];catalogEditing=null;mealForm.reset();mealForm.elements.date.value=view.foodDate;
+  ingredients=[];catalogEditing=null;recipeEditing=null;mealForm.reset();mealForm.elements.date.value=view.foodDate;
   clearCatalogSearch();$('#catalogCancel').hidden=true;drawIngredients();
 }
 function editCatalogMeal(record){
@@ -721,26 +723,28 @@ function clearCatalogSearch(){
   clearTimeout(searchTimer);
   productMatches=[];productStatus='';
   $('#catalogSearch').value='';
-  $('#foodMatches').replaceChildren();
+  showFoodMatches();
 }
 function productName(product){
   return product.brand?product.name+' ('+product.brand+')':product.name;
 }
 function addCatalogProduct(product){
   ingredients.push({name:productName(product),source:'Open Food Facts',code:product.code,
-    portion:product.portion||'',v:product.v,unit:product.unit||'',grams:100,amount:100,byPiece:false});
+    portion:product.portion||'',v:product.v,unit:product.unit||'',grams:100,amount:100,byPiece:false});applyHabit(ingredients.at(-1));
   clearCatalogSearch();
   drawIngredients();
 }
 function showFoodMatches(){
-  const query=normalizeFood($('#catalogSearch').value),matches=findDishes(query);
+  const query=normalizeFood($('#catalogSearch').value);
+  if(!query){$('#foodMatches').innerHTML=quickPanel();return}
+  const matches=findDishes(query);
   const local=matches.slice(0,matchLimit).map(({item:{food:f},index})=>`<button class="btn outline food-match" type="button" data-pick="${index}"><strong>${safe(f.name)}</strong><small>${safe(servingPreview(f))}</small></button>`).join('');
   const moreLocal=matches.length>matchLimit?'<button type="button" class="btn outline" data-more-food>Voir plus</button>':'';
   const products=productMatches.slice(0,productLimit).map((product,index)=>`<button type="button" class="btn outline food-match" data-pick-product="${index}"><strong>${safe(productName(product))}</strong><small>${safe(product.code)} · ${fmt(product.v[0],0)} kcal / 100 g ou ml</small></button>`).join('');
   const moreProducts=productMatches.length>productLimit?'<button type="button" class="btn outline" data-more-products>Voir plus de produits</button>':'';
   const details=products?'<section aria-label="Produits Open Food Facts"><p class="small muted">Produits Open Food Facts</p>'+products+moreProducts+'</section>':'';
   const status=productStatus?'<p class="muted small" role="status">'+safe(productStatus)+'</p>':'';
-  $('#foodMatches').innerHTML=local+moreLocal+details+status|| (query?'<p class="muted">Aucun aliment trouvé.</p>':'');
+  $('#foodMatches').innerHTML=recipeMatches(query)+local+moreLocal+details+status|| (query?'<p class="muted">Aucun aliment trouvé.</p>':'');
 }
 // Catalogue Open Food Facts suspendu dans la recherche manuelle pendant le nettoyage.
 $('#catalogSearch').oninput=()=>{searchVersion++;clearTimeout(searchTimer);matchLimit=40;productMatches=[];productStatus='';showFoodMatches();};
@@ -818,7 +822,7 @@ mealForm.addEventListener('click',event=>{
   if(button?.hasAttribute('data-pick')){
     const f=foodIndex[Number(button.dataset.pick)].food;
     const piece=pieceFor(f);
-    ingredients.push({byPiece:!!piece,name:f.name,source:f.source,portion:f.portion,v:f.v,approx:f.approx,grams:f.grams||0,amount:piece?.g||f.grams||1});
+    ingredients.push({byPiece:!!piece,name:f.name,source:f.source,portion:f.portion,v:f.v,approx:f.approx,grams:f.grams||0,amount:piece?.g||f.grams||1});applyHabit(ingredients.at(-1));
     clearCatalogSearch();drawIngredients();
   }else if(button?.hasAttribute('data-drop')){ingredients.splice(Number(button.dataset.drop),1);drawIngredients()}
 });
@@ -840,6 +844,130 @@ mealForm.addEventListener('submit',event=>{
     else db.food.push(entry);
   },'Repas enregistré ✓')){view.foodDate=date;view.foodMonth=date.slice(0,7);resetFoodForm();resetCatalog();render()}
 });
+// ===== Repas : reste du jour, recettes, quantités rapides, aliments récents et fréquents =====
+let recipeEditing=null;
+const ingKey=x=>x.recipeId?'r:'+x.recipeId:x.code?'c:'+x.code:'n:'+x.name;
+const ingValue=(x,i)=>n(x.v?.[i])*n(x.amount)/(x.grams||1);
+function validRecipes(){return (Array.isArray(db.recipes)?db.recipes:[]).filter(r=>r&&r.id&&r.name&&Array.isArray(r.ingredients)&&r.ingredients.length&&n(r.servings)>0)}
+function recipeById(id){return validRecipes().find(r=>r.id===id)}
+function recipeTotals(r){return mealKeys.map((_,i)=>r.ingredients.reduce((s,x)=>s+ingValue(x,i),0))}
+function recipeIngredient(r,amount=1){const t=recipeTotals(r),s=n(r.servings)||1;return {name:r.name,source:'Recette',recipeId:r.id,portion:'1 portion (recette pour '+fmt(s,0)+')',v:t.map(v=>Number((v/s).toFixed(2))),grams:0,amount,byPiece:false,approx:r.ingredients.some(x=>x.approx||x.byPiece)}}
+// Historique des ingrédients des repas composés (plus récent d'abord pour « last »).
+function ingredientHistory(){
+  const map=new Map();
+  for(const r of db.food.filter(r=>Array.isArray(r.ingredients)).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))))
+    for(const x of r.ingredients){
+      if(!x||!x.name||!Array.isArray(x.v)||!(n(x.amount)>0))continue;
+      if(x.recipeId&&!recipeById(x.recipeId))continue;
+      const k=ingKey(x),h=map.get(k)||{key:k,item:x,count:0,last:'',amounts:new Map()};
+      h.count++;if(String(r.date)>=h.last){h.last=String(r.date);h.item=x}
+      const a=Number(n(x.amount).toFixed(3));h.amounts.set(a,(h.amounts.get(a)||0)+1);map.set(k,h);
+    }
+  return map;
+}
+function freshCopy(x){const c=JSON.parse(JSON.stringify(x));if(c.recipeId){const r=recipeById(c.recipeId);if(r)return recipeIngredient(r,c.amount)}return c}
+function amountLabel(x){const piece=x.byPiece&&pieceFor(x);if(piece)return fmt(displayedAmount(x))+' × '+piece.label;if(x.grams)return fmt(x.amount)+' '+ingredientUnit(x);return fmt(x.amount)+' '+plural(x.amount,'portion','portions')}
+function habitualAmounts(x,history=ingredientHistory()){const h=history.get(ingKey(x));return h?[...h.amounts].sort((a,b)=>b[1]-a[1]).map(([a])=>a):[]}
+function applyHabit(x){const h=ingredientHistory().get(ingKey(x));if(!h)return;const last=h.item;x.amount=habitualAmounts(x)[0]??x.amount;if(!x.code||last.unit)x.unit=last.unit||x.unit;x.byPiece=!!last.byPiece&&!!pieceFor(x)}
+function quickPanel(){
+  const history=[...ingredientHistory().values()];
+  const recent=history.slice().sort((a,b)=>b.last.localeCompare(a.last)||b.count-a.count).slice(0,5);
+  const seen=new Set(recent.map(h=>h.key));
+  const frequent=history.filter(h=>h.count>1&&!seen.has(h.key)).sort((a,b)=>b.count-a.count||b.last.localeCompare(a.last)).slice(0,5);
+  const recipes=validRecipes().slice(0,6);
+  const item=h=>{const x=freshCopy(h.item);return `<button type="button" class="btn outline food-match" data-pick-history="${safe(h.key)}"><strong>${x.recipeId?'📖 ':''}${safe(x.name)}</strong><small>${safe(amountLabel(x))} · ${fmt(ingValue(x,0),0)} kcal${h.count>1?' · '+h.count+' fois':''}</small></button>`};
+  const section=(title,html)=>html?`<p class="small muted quick-title">${title}</p>${html}`:'';
+  const recipeButtons=recipes.map(r=>{const x=recipeIngredient(r);return `<button type="button" class="btn outline food-match" data-pick-recipe="${safe(r.id)}"><strong>📖 ${safe(r.name)}</strong><small>1 portion · ${fmt(x.v[0],0)} kcal · ${fmt(x.v[1])} g protéines</small></button>`}).join('');
+  return section('Récents',recent.map(item).join(''))+section('Fréquents',frequent.map(item).join(''))+section('Mes recettes',recipeButtons);
+}
+function recipeMatches(query){if(!query)return '';const words=query.split(' ').filter(Boolean);return validRecipes().filter(r=>{const name=normalizeFood(r.name);return words.every(w=>name.includes(w))}).map(r=>{const x=recipeIngredient(r);return `<button type="button" class="btn outline food-match" data-pick-recipe="${safe(r.id)}"><strong>📖 ${safe(r.name)}</strong><small>Ma recette · 1 portion · ${fmt(x.v[0],0)} kcal</small></button>`}).join('')}
+function quantityChips(f,i,history){
+  const piece=pieceFor(f),current=displayedAmount(f),opts=[];
+  const add=(value,label)=>{value=Number(Number(value).toFixed(3));if(value>0&&!opts.some(o=>o.value===value))opts.push({value,label})};
+  if(f.byPiece&&piece){for(const v of [1,2,3])add(v,v+' × '+piece.label)}
+  else if(f.grams){const unit=ingredientUnit(f),m=/(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i.exec(f.portion||'');if(m&&f.code)add(Number(m[1].replace(',','.')),'1 portion ('+m[1]+' '+m[2]+')');for(const v of [50,100,150,200])add(v,v+' '+unit)}
+  else for(const [v,l] of [[0.5,'½ portion'],[1,'1 portion'],[2,'2 portions']])add(v,l);
+  for(const a of habitualAmounts(f,history).slice(0,2)){const v=f.byPiece&&piece?a/piece.g:a;const existing=opts.find(o=>o.value===Number(Number(v).toFixed(3)));if(existing)existing.habit=true;else opts.unshift({value:Number(Number(v).toFixed(3)),label:'Habituel : '+fmt(v)+(f.byPiece&&piece?' × '+piece.label:f.grams?' '+ingredientUnit(f):' portion'),habit:true})}
+  return `<div class="qty-chips" role="group" aria-label="Quantités rapides">${opts.map(o=>`<button type="button" class="qty-chip${o.habit?' habit':''}" data-qty="${i}" data-value="${o.value}" aria-pressed="${Math.abs(o.value-current)<1e-6}">${o.habit&&!o.label.startsWith('Habituel')?'★ ':''}${safe(o.label)}</button>`).join('')}</div>`;
+}
+// Carte « Il te reste » et suggestions protéinées.
+const remainingCard=document.createElement('div');remainingCard.className='card remaining-card';remainingCard.id='foodRemaining';
+$('#catalogMeal').closest('.card').before(remainingCard);
+const recipeCard=document.createElement('div');recipeCard.className='card';recipeCard.id='recipeCard';
+$('#catalogMeal').closest('.card').after(recipeCard);
+const proteinIdeas=[['Poulet, filet sans peau grillé/poêlé',120],['Spécialité laitière riche en protéines, nature',150],['Fromage blanc, nature, 0% MG',150],['Thon, au naturel, appertisé, égoutté',100],['Dinde, escalope grillée/poêlée',120],['Jambon cuit, supérieur',80],['Cabillaud, cuit à la vapeur',150],['Crevette, cuite',100],['Boeuf, steak haché 5% MG cuit',100],['Lentille verte, bouillie/cuite à l\'eau',200],['Tofu nature, préemballé',100]];
+let ideaItems=[];
+function proteinSuggestions(kcalLeft){
+  const out=[],names=new Set();
+  const fits=x=>kcalLeft===null||ingValue(x,0)<=Math.max(kcalLeft,0)+40;
+  const dense=x=>ingValue(x,0)>0&&ingValue(x,1)/ingValue(x,0)>=0.1&&ingValue(x,1)>=8;
+  for(const h of [...ingredientHistory().values()].sort((a,b)=>b.count-a.count)){const x=freshCopy(h.item);if(dense(x)&&fits(x)&&!names.has(x.name)){out.push(x);names.add(x.name)}if(out.length>=2)break}
+  for(const [name,g] of proteinIdeas){if(out.length>=4)break;const hit=foodIndex.find(e=>e.food.name===name);if(!hit||names.has(name))continue;const f=hit.food,x={byPiece:false,name:f.name,source:f.source,portion:f.portion,v:f.v,approx:f.approx,grams:f.grams||0,amount:g};if(dense(x)&&fits(x)){out.push(x);names.add(name)}}
+  return out;
+}
+function renderRemaining(){
+  const date=mealForm.elements.date.value||view.foodDate,t=foodTotal(date),meal=catalogTotal();
+  const goals=db.goals||{},tracking=db.tracking||{kcal:true,protein:true};
+  const rows=[['kcal',n(goals.cal),t.kcal,meal[0],'kcal',0,'Calories'],['protein',n(goals.pro),t.protein,meal[1],'g',1,'Protéines']].filter(r=>tracking[r[0]]!==false);
+  // Réglage « Progression dans Repas » : la carte suit la même préférence que l’ancienne carte d’objectifs.
+  if(!rows.length||$('#foodGoalsProgress')?.closest('.card')?.classList.contains('lab-hidden')){remainingCard.hidden=true;return}
+  remainingCard.hidden=false;
+  const any=rows.some(r=>r[1]>0);
+  const composing=ingredients.length>0;
+  const cell=([key,goal,eaten,adding,unit,digits,label])=>{
+    if(!goal)return `<div class="rem-cell"><span class="rem-label">${label}</span><strong class="rem-value">${fmt(eaten,digits)} <small>${unit}</small></strong><span class="rem-sub">mangés · pas d’objectif</span></div>`;
+    const left=goal-eaten,after=left-adding,over=left<0;
+    return `<div class="rem-cell${over?' over':''}"><span class="rem-label">${label}</span><strong class="rem-value">${fmt(Math.abs(left),digits)} <small>${unit}</small></strong><span class="rem-sub">${over?'au-dessus de l’objectif':'restants sur '+fmt(goal,digits)}</span><div class="goal-track"><i style="width:${Math.min(100,eaten/goal*100)}%"></i></div>${composing?`<span class="rem-after">Après ce repas : ${after<0?fmt(-after,digits)+' '+unit+' au-dessus':fmt(after,digits)+' '+unit+' restants'}</span>`:''}</div>`;
+  };
+  const proRow=rows.find(r=>r[0]==='protein'),kcalRow=rows.find(r=>r[0]==='kcal');
+  const proLeft=proRow&&proRow[1]?proRow[1]-proRow[2]-proRow[3]:0,kcalLeft=kcalRow&&kcalRow[1]?kcalRow[1]-kcalRow[2]-kcalRow[3]:null;
+  ideaItems=proLeft>=10?proteinSuggestions(kcalLeft):[];
+  const ideas=ideaItems.length?`<div class="rem-ideas"><p class="small muted">Pour compléter tes protéines (${fmt(proLeft)} g) :</p>${ideaItems.map((x,i)=>`<button type="button" class="idea" data-idea="${i}"><strong>${safe(x.name.split(',')[0])}</strong><small>${safe(amountLabel(x))} · ${fmt(ingValue(x,1))} g prot. · ${fmt(ingValue(x,0),0)} kcal</small></button>`).join('')}</div>`:'';
+  remainingCard.innerHTML=`<div class="card-title"><h2>${any?'Il te reste':'Aujourd’hui'}</h2><span class="pill">${safe(dayShort(date))}</span></div><div class="rem-grid">${rows.map(cell).join('')}</div>${any?'':'<p class="hint mt12">Définis tes objectifs dans « Calculer mes objectifs » pour voir ce qu’il te reste.</p>'}${ideas}`;
+}
+remainingCard.addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(!b)return;const x=ideaItems[Number(b.dataset.idea)];if(!x)return;ingredients.push(freshCopy(x));drawIngredients();mealForm.scrollIntoView({behavior:'smooth',block:'start'});notify('Ajouté au repas : '+x.name.split(',')[0])});
+// Recettes.
+function renderRecipes(){
+  const list=validRecipes();
+  recipeCard.innerHTML='<div class="card-title"><h2>📖 Mes recettes</h2><span class="pill">'+list.length+'</span></div>'+(list.length?list.map(r=>{const x=recipeIngredient(r);return `<div class="list-item"><div class="item-title">${safe(r.name)}</div><div class="item-detail">${fmt(r.servings,0)} ${plural(r.servings,'portion','portions')} · par portion : ${fmt(x.v[0],0)} kcal · ${fmt(x.v[1])} g protéines · ${fmt(x.v[2])} g glucides · ${fmt(x.v[3])} g lipides<br>${safe(r.ingredients.map(i=>i.name.split(',')[0]).join(', '))}</div><div class="actions mt12"><button type="button" class="btn sm" data-recipe-add="${safe(r.id)}">+ Ajouter au repas</button><button type="button" class="btn outline sm" data-recipe-edit="${safe(r.id)}">Modifier</button><button type="button" class="btn secondary sm" data-recipe-delete="${safe(r.id)}" aria-label="Supprimer la recette ${safe(r.name)}">×</button></div></div>`}).join(''):'<p class="hint">Compose un plat avec ses ingrédients ci-dessus, puis touche « Enregistrer comme recette ». STING calcule les valeurs par portion.</p>');
+}
+recipeCard.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.recipeAdd){const r=recipeById(b.dataset.recipeAdd);if(!r)return;if(recipeEditing){notify('Termine d’abord la modification de la recette');return}ingredients.push(recipeIngredient(r));drawIngredients();mealForm.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(b.dataset.recipeEdit){const r=recipeById(b.dataset.recipeEdit);if(!r)return;resetCatalog();recipeEditing=r.id;ingredients=r.ingredients.map(x=>JSON.parse(JSON.stringify(x)));$('#catalogCancel').hidden=false;drawIngredients();mealForm.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(b.dataset.recipeDelete){const r=recipeById(b.dataset.recipeDelete);if(r&&confirm('Supprimer la recette « '+r.name+' » ? Les repas déjà enregistrés ne changent pas.')){if(recipeEditing===r.id)resetCatalog();update(()=>{db.recipes=db.recipes.filter(x=>x.id!==r.id)},'Recette supprimée')}}
+});
+const recipeButton=document.createElement('button');recipeButton.type='button';recipeButton.className='btn outline';recipeButton.id='recipeSave';
+$('#catalogCancel').before(recipeButton);
+const recipeNotice=document.createElement('p');recipeNotice.className='notice slim';recipeNotice.hidden=true;mealForm.prepend(recipeNotice);
+function updateRecipeUi(){
+  const editing=recipeEditing&&recipeById(recipeEditing);
+  recipeButton.textContent=editing?'✓ Mettre à jour la recette':'📖 Enregistrer comme recette';
+  recipeButton.className=editing?'btn':'btn outline';
+  recipeButton.disabled=!ingredients.length||ingredients.some(x=>x.code&&!x.unit)||ingredients.some(x=>x.recipeId&&x.recipeId===recipeEditing);
+  $('#catalogSave').hidden=!!editing;
+  recipeNotice.hidden=!editing;
+  if(editing)recipeNotice.textContent='Modification de la recette « '+editing.name+' » : ajoute, retire ou ajuste les ingrédients, puis mets-la à jour.';
+}
+recipeButton.onclick=()=>{
+  if(recipeButton.disabled)return;
+  const old=recipeEditing&&recipeById(recipeEditing);
+  openDialog(`<h2>${old?'Mettre à jour la recette':'Nouvelle recette'}</h2><label class="field">Nom de la recette<input name="name" required maxlength="80" value="${safe(old?.name||mealForm.elements.name.value.trim())}" placeholder="Bolognaise maison"></label><label class="field">Nombre de portions<input name="servings" type="number" min="1" max="50" step="1" required value="${safe(old?.servings||1)}"></label><p class="hint">Valeurs par portion : total des ingrédients divisé par le nombre de portions.</p>`,form=>{
+    const name=String(form.get('name')).trim(),servings=Number(form.get('servings'));
+    if(!name||!Number.isInteger(servings)||servings<1||servings>50){notify('Donne un nom et un nombre de portions (1 à 50).');return false}
+    const record={id:old?.id||uuid(),name,servings,ingredients:ingredients.map(x=>JSON.parse(JSON.stringify(x))),createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};
+    const ok=update(()=>{if(old){const i=db.recipes.findIndex(x=>x.id===old.id);if(i<0)throw Error('Recette introuvable');db.recipes[i]=record}else db.recipes.push(record)},old?'Recette mise à jour ✓':'Recette enregistrée ✓');
+    if(ok&&old)resetCatalog();
+    return ok;
+  });
+};
+mealForm.addEventListener('click',event=>{
+  const b=event.target.closest('button');if(!b)return;
+  if(b.dataset.pickHistory){const h=ingredientHistory().get(b.dataset.pickHistory);if(h){ingredients.push(freshCopy(h.item));clearCatalogSearch();drawIngredients()}return}
+  if(b.dataset.pickRecipe){const r=recipeById(b.dataset.pickRecipe);if(!r)return;if(r.id===recipeEditing){notify('Une recette ne peut pas se contenir elle-même');return}ingredients.push(recipeIngredient(r));clearCatalogSearch();drawIngredients();return}
+  if(b.hasAttribute('data-qty')){const f=ingredients[Number(b.dataset.qty)];if(!f)return;const v=Number(b.dataset.value),piece=f.byPiece&&pieceFor(f);f.amount=piece?v*piece.g:v;drawIngredients()}
+});
+function renderNutritionExtras(){renderRecipes();renderRemaining();updateRecipeUi()}
 resetCatalog();
 
 // Remplacement : profil musculaire, matériel et suggestions proches (même muscle principal, matériel varié).
