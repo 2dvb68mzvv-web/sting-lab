@@ -1283,7 +1283,9 @@ let weighFeedback=null;
 function weighMessage(weight,prev){
   const t=weightTrend(),dir=goalDirection(),avg=t?` Moyenne 7 jours : ${fmt(t.avg)} kg${t.delta!==null&&Math.abs(t.delta)>=0.1?' ('+(t.delta<0?'↓ ':'↑ ')+fmt(Math.abs(t.delta))+' kg sur la semaine)':''}.`:'';
   if(prev===null)return {tone:'good',text:'Première pesée enregistrée 👍 Pèse-toi le matin, dans les mêmes conditions, pour suivre ta moyenne.'};
-  const d=Number((weight-prev).toFixed(1)),s=(d>0?'+':'−')+fmt(Math.abs(d))+' kg';
+  const d=Number((weight-prev).toFixed(1)),s=(d>0?'+':'−')+fmt(Math.abs(d))+' kg',g=db.weightGoal;
+  if(g?.mode==='maintain'&&Number.isFinite(g.target)){const m=n(g.margin)||1,inZone=Math.abs(weight-g.target)<=m,sign=Math.abs(d)<0.1?'Stable':s;
+    return inZone?{tone:'good',text:sign+' : tu restes dans ta zone de maintien ('+fmt(g.target-m)+' – '+fmt(g.target+m)+' kg) ✓'+avg}:{tone:'',text:sign+' : tu es '+(weight>g.target?'au-dessus':'en dessous')+' de ta zone de maintien ('+fmt(g.target-m)+' – '+fmt(g.target+m)+' kg). Regarde la moyenne sur quelques jours avant d’ajuster.'+avg}}
   if(Math.abs(d)<0.1)return {tone:'',text:'Stable par rapport à ta dernière pesée.'+avg};
   if(dir&&Math.sign(d)===dir)return {tone:'good',text:s+' depuis ta dernière pesée 👍'+avg};
   if(dir&&Math.abs(d)>=0.5)return {tone:'',text:s+' : normal d’un jour à l’autre (eau, sel, repas de la veille). C’est la moyenne qui compte.'+avg};
