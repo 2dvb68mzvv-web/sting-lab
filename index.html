@@ -1315,7 +1315,7 @@ function renderBodyRecap(){
   const weighedToday=last?.date===today(),trend=weightTrend();
   const trendLine=trend&&list.length>=2?`<div class="recap-trend ${trendTone(trend.delta)}"><span>Moyenne 7 jours</span><strong>${fmt(trend.avg)}\u00a0kg</strong><span class="recap-trend-delta">${trendText(trend.delta)}</span></div>`:'';
   const feedback=weighFeedback&&last&&weighFeedback.date===last.date?`<div class="weigh-feedback ${weighFeedback.tone}" role="status"><span>${safe(weighFeedback.text)}</span><button type="button" class="link-btn" data-recap="feedback-close" aria-label="Masquer le message">×</button></div>`:'';
-  bodyRecap.innerHTML=`<div class="card-title"><h2>Aujourd’hui</h2>${last?`<span class="pill">Pesée · ${safe(dayShort(last.date))}</span>`:''}</div>${feedback}<div class="recap-grid">${cells}</div>${trendLine}<button type="button" class="btn full weigh-cta${weighedToday?' done':''}" data-recap="weigh">${weighedToday?'✓ Pesé aujourd’hui · '+fmt(n(last.weight))+' kg — modifier':'⚖️ Me peser'}</button>${goal}`;
+  bodyRecap.innerHTML=`<div class="card-title"><h2>Aujourd’hui</h2>${last?`<span class="pill">Pesée · ${safe(dayShort(last.date))}</span>`:''}</div><div class="recap-grid">${cells}</div>${feedback}${trendLine}<button type="button" class="btn full weigh-cta${weighedToday?' done':''}" data-recap="weigh">${weighedToday?'✓ Pesé aujourd’hui · '+fmt(n(last.weight))+' kg — modifier':'⚖️ Me peser'}</button>${goal}`;
   $('#weightGoalCreate').hidden=true;
 }
 // Pesée rapide : poids précédent prérempli, réglage ±0,1 / ±0,5 kg, une seule pesée par jour (mise à jour si elle existe).
