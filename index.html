@@ -295,7 +295,7 @@ function renderFood(){syncFoodDay();renderNutritionExtras();const form=$('#foodF
 function resetBodyForm(){const f=$('#bodyForm');f.reset();setFormInput(f,'date',today());setFormInput(f,'editingId','');$('#bodySave').textContent='Enregistrer';$('#bodyFormHeading').textContent='Nouvelle mesure';$('#bodyCancel').classList.add('hidden')}
 function editBody(id){const r=db.body.find(x=>String(x.id)===String(id));if(!r)return;go('body');const f=$('#bodyForm');['date','weight','waist','arm','chest'].forEach(k=>setFormInput(f,k,r[k]??''));setFormInput(f,'editingId',r.id);$('#bodySave').textContent='✓ Enregistrer les modifications';$('#bodyFormHeading').textContent='Modifier la mesure';$('#bodyCancel').classList.remove('hidden');f.scrollIntoView({behavior:'smooth',block:'start'})}
 function monthWeights(month){return weights().filter(w=>w.date.startsWith(month))}
-function renderBody(){renderWeightGoal();renderBodyRecap();const list=weights();$('#bodyMonthLabel').textContent=monthName(view.bodyMonth);const pts=monthWeights(view.bodyMonth).map(w=>({date:w.date,label:dayShort(w.date),value:n(w.weight)}));drawChart('#bodyChart',pts,'kg','bodyChartInfo',{digits:1});const s=summaryValues(pts),initial=pts[0]?.value??null,final=pts.at(-1)?.value??null;$('#bodyMonthSummary').innerHTML=[infoCell('Premier poids',initial!==null?fmt(initial)+' kg':'—',pts[0]?dayName(pts[0].date):''),infoCell('Dernier poids',final!==null?fmt(final)+' kg':'—',pts.length?dayName(pts.at(-1).date):''),infoCell('Évolution',pts.length>1?`${final>=initial?'+':''}${fmt(final-initial)} kg`:'—'),infoCell('Poids maximum',s.high?fmt(s.high.value)+' kg':'—',s.high?dayName(s.high.date):''),infoCell('Poids minimum',s.low?fmt(s.low.value)+' kg':'—',s.low?dayName(s.low.date):'')].join('');$('#bodyList').innerHTML=list.length?list.slice(-35).reverse().map(x=>`<div class="list-item"><div class="row"><div><div class="item-title">${dayName(x.date)} · ${fmt(x.weight)} kg</div><div class="item-detail">${x.waist?'Taille '+fmt(x.waist)+' cm · ':''}${x.arm?'Bras '+fmt(x.arm)+' cm · ':''}${x.chest?'Poitrine '+fmt(x.chest)+' cm':''}</div></div><div class="actions"><button class="btn outline sm" type="button" data-edit-body="${safe(x.id)}">Modifier</button><button class="btn secondary sm" type="button" data-delete-type="body" data-id="${safe(x.id)}" aria-label="Supprimer mesure">×</button></div></div>${x.photo?`<details><summary class="small accent">Voir photo de progression</summary><img src="${safe(x.photo)}" alt="Photo de progression" style="margin-top:8px;width:100%;max-height:300px;object-fit:contain;border-radius:12px"></details>`:''}</div>`).join(''):'<div class="empty">Aucune mesure enregistrée.</div>'}
+function renderBody(){renderWeightGoal();renderBodyRecap();const list=weights();const pts=bodyRangePoints();drawWeightChart(pts);const s=summaryValues(pts),initial=pts[0]?.value??null,final=pts.at(-1)?.value??null;$('#bodyMonthSummary').innerHTML=[infoCell('Premier poids',initial!==null?fmt(initial)+' kg':'—',pts[0]?dayName(pts[0].date):''),infoCell('Dernier poids',final!==null?fmt(final)+' kg':'—',pts.length?dayName(pts.at(-1).date):''),infoCell('Évolution',pts.length>1?`${final>=initial?'+':''}${fmt(final-initial)} kg`:'—'),infoCell('Poids maximum',s.high?fmt(s.high.value)+' kg':'—',s.high?dayName(s.high.date):''),infoCell('Poids minimum',s.low?fmt(s.low.value)+' kg':'—',s.low?dayName(s.low.date):'')].join('');$('#bodyList').innerHTML=list.length?list.slice(-35).reverse().map(x=>`<div class="list-item"><div class="row"><div><div class="item-title">${dayName(x.date)} · ${fmt(x.weight)} kg</div><div class="item-detail">${x.waist?'Taille '+fmt(x.waist)+' cm · ':''}${x.arm?'Bras '+fmt(x.arm)+' cm · ':''}${x.chest?'Poitrine '+fmt(x.chest)+' cm':''}</div></div><div class="actions"><button class="btn outline sm" type="button" data-edit-body="${safe(x.id)}">Modifier</button><button class="btn secondary sm" type="button" data-delete-type="body" data-id="${safe(x.id)}" aria-label="Supprimer mesure">×</button></div></div>${x.photo?`<details><summary class="small accent">Voir photo de progression</summary><img src="${safe(x.photo)}" alt="Photo de progression" style="margin-top:8px;width:100%;max-height:300px;object-fit:contain;border-radius:12px"></details>`:''}</div>`).join(''):'<div class="empty">Aucune mesure enregistrée.</div>'}
 // Graphiques SVG autonomes : fonctionnent hors ligne sur Safari iPhone.
 function drawChart(selector,pts,unit,infoId,opts={}){
  const node=$(selector),W=520,H=244,L=46,R=16,T=17,B=44,w=W-L-R,h=H-T-B;
@@ -1216,6 +1216,53 @@ $('#weightGoalCreate').onclick=$('#weightGoalEdit').onclick=()=>{
  $('#removeWeightGoal')?.addEventListener('click',()=>{if(removeGoal())$('#stingDialog').close();});
 };
 
+// Corps : courbe de poids enrichie (période au choix, axe de temps réel, moyenne 7 jours, objectif).
+const bodyRanges=[['month','Mois'],['3','3 mois'],['6','6 mois'],['12','1 an'],['all','Tout']];
+{const head=$('#bodyChart').previousElementSibling,chips=document.createElement('div');chips.className='chip-group body-range';chips.id='bodyRange';chips.setAttribute('role','group');chips.setAttribute('aria-label','Période de la courbe');chips.innerHTML=bodyRanges.map(([k,l])=>`<button type="button" class="chip" data-body-range="${k}">${l}</button>`).join('');head.after(chips);
+ const legend=document.createElement('div');legend.className='chart-legend';legend.id='bodyLegend';$('#bodyChartInfo').after(legend);
+ chips.addEventListener('click',e=>{const b=e.target.closest('[data-body-range]');if(!b)return;labPreferences.bodyRange=b.dataset.bodyRange;saveLabPreferences();renderBody()});}
+try{const saved=JSON.parse(localStorage.getItem(labPreferencesKey));if(bodyRanges.some(([k])=>k===saved?.bodyRange))labPreferences.bodyRange=saved.bodyRange}catch{}
+const dayMs=86400000,toMs=d=>{const [y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).getTime()};
+function bodyRange(){const r=labPreferences.bodyRange;return bodyRanges.some(([k])=>k===r)?r:'month'}
+function bodyRangePoints(){
+  const r=bodyRange(),all=weights();
+  $('#bodyRange').querySelectorAll('[data-body-range]').forEach(b=>{const on=b.dataset.bodyRange===r;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
+  const nav=$('#bodyMonthLabel').closest('.period-nav'),title=nav.previousElementSibling;
+  let list,from,to;
+  if(r==='month'){nav.hidden=false;$('#bodyMonthLabel').textContent=monthName(view.bodyMonth);list=monthWeights(view.bodyMonth);from=toMs(view.bodyMonth+'-01');to=toMs(view.bodyMonth+'-'+pad2(lastDay(view.bodyMonth)));title.textContent='Évolution du mois'}
+  else{nav.hidden=true;const end=all.length&&all.at(-1).date>today()?all.at(-1).date:today();to=toMs(end);
+    if(r==='all'){list=all;from=all.length?toMs(all[0].date):to;title.textContent='Depuis le début'}
+    else{const d=new Date(to);d.setMonth(d.getMonth()-Number(r));from=d.getTime();list=all.filter(w=>toMs(w.date)>=from);title.textContent=r==='12'?'Sur 1 an':'Sur '+r+' mois'}}
+  const pts=list.map(w=>({date:w.date,label:dayShort(w.date),value:n(w.weight)}));
+  pts.from=from;pts.to=to;return pts;
+}
+function movingAverage(date){const t=toMs(date),win=weights().filter(w=>{const x=toMs(w.date);return x<=t&&x>t-7*dayMs});return win.reduce((s,w)=>s+n(w.weight),0)/win.length}
+function drawWeightChart(pts){
+  const node=$('#bodyChart'),info=$('#bodyChartInfo'),legend=$('#bodyLegend');
+  if(!pts.length){node.innerHTML='<div class="empty mt12">Pas encore de pesée sur cette période.</div>';info.textContent='Utilise « ⚖️ Me peser » en haut de la page.';legend.innerHTML='';return}
+  const W=520,H=250,L=46,R=18,T=18,B=44,w=W-L-R,h=H-T-B;
+  const g=db.weightGoal,goal=!!g&&['gain','loss','maintain'].includes(g.mode)&&Number.isFinite(g.target)?g:null;
+  const avg=pts.map(p=>({...p,avg:movingAverage(p.date)})),showAvg=pts.length>=3;
+  const vals=pts.map(p=>p.value);let mi=Math.min(...vals),ma=Math.max(...vals);
+  let goalShown=false;
+  if(goal){const lo=goal.mode==='maintain'?goal.target-(goal.margin||0):goal.target,hi=goal.mode==='maintain'?goal.target+(goal.margin||0):goal.target,span=Math.max(ma-mi,2);if(lo>=mi-span*2.5&&hi<=ma+span*2.5){mi=Math.min(mi,lo);ma=Math.max(ma,hi);goalShown=true}}
+  const pad=Math.max((ma-mi)*0.18,0.6);let low=mi-pad,high=ma+pad;
+  const t0=pts.from,t1=Math.max(pts.to,t0+dayMs),xx=t=>L+(t-t0)/(t1-t0)*w,yy=v=>T+(high-v)/(high-low)*h;
+  let grid='';for(let k=0;k<=4;k++){const v=low+(high-low)*k/4,y=yy(v);grid+=`<line x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3 5"/><text x="${L-7}" y="${(y+4).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-size="11">${fmt(v,1)}</text>`}
+  const long=(t1-t0)>100*dayMs,fmtX=t=>new Date(t).toLocaleDateString('fr-FR',long?{month:'short',year:(t1-t0)>330*dayMs?'2-digit':undefined}:{day:'numeric',month:'short'});
+  let xl='';for(let k=0;k<5;k++){const t=t0+(t1-t0)*k/4;xl+=`<text x="${xx(t).toFixed(1)}" y="${H-18}" fill="var(--muted)" font-size="11" text-anchor="${k===0?'start':k===4?'end':'middle'}">${safe(fmtX(t))}</text>`}
+  let goalSvg='';
+  if(goalShown){if(goal.mode==='maintain'&&goal.margin){const y1=yy(goal.target+goal.margin),y2=yy(goal.target-goal.margin);goalSvg+=`<rect x="${L}" y="${y1.toFixed(1)}" width="${w}" height="${(y2-y1).toFixed(1)}" fill="var(--accent)" opacity=".08"/>`}
+    const y=yy(goal.target);goalSvg+=`<line x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="7 6" opacity=".65"/><text x="${W-R}" y="${(y-6).toFixed(1)}" text-anchor="end" fill="var(--ink)" font-size="11" font-weight="700" opacity=".8">Objectif ${fmt(goal.target)} kg</text>`}
+  const P=avg.map(p=>({x:xx(toMs(p.date)),y:yy(p.value),ya:yy(p.avg),p}));
+  const raw=P.map((q,i)=>(i?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1)).join(' ');
+  const smooth=showAvg?P.map((q,i)=>(i?'L':'M')+q.x.toFixed(1)+' '+q.ya.toFixed(1)).join(' '):'';
+  const dots=P.map(q=>`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${pts.length>60?2.2:3.4}" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" pointer-events="none"/>`).join('');
+  const hits=P.map(q=>{const msg=`${dayName(q.p.date)} : ${fmt(q.p.value)} kg${showAvg?' · moyenne 7 jours : '+fmt(q.p.avg)+' kg':''}`;return `<g data-chart-mark="1" data-info="${safe(msg)}" role="button" tabindex="0" aria-label="${safe(msg)}"><circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${pts.length>60?7:13}" fill="transparent"/></g>`}).join('');
+  node.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de poids">${grid}${goalSvg}<path d="${raw}" fill="none" stroke="var(--accent)" stroke-width="1.4" opacity="${showAvg?.35:.9}" stroke-linejoin="round"/>${showAvg?`<path d="${smooth}" fill="none" stroke="var(--accent)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>`:''}${dots}${hits}${xl}<text x="${W-R}" y="13" text-anchor="end" fill="var(--accent-ink)" font-size="11">kg</text></svg>`;
+  info.textContent=`${pts.length} ${plural(pts.length,'pesée','pesées')} · Touche un point pour le détail.`;
+  legend.innerHTML=`<span><i class="lg-dot"></i>Pesées</span>${showAvg?'<span><i class="lg-line"></i>Moyenne 7 jours</span>':''}${goal?goalShown?'<span><i class="lg-goal"></i>Objectif</span>':`<span class="muted">Objectif ${fmt(goal.target)} kg (hors de l’échelle)</span>`:''}`;
+}
 // Corps : récapitulatif actuel (taille, poids, tour de taille) et ligne d’objectif.
 const bodyRecap=document.createElement('div');bodyRecap.className='card body-recap';bodyRecap.id='bodyRecap';
 $('#body .intro').after(bodyRecap);
