@@ -139,3 +139,13 @@ dialog.focus-screen:modal{position:fixed;inset:0;width:100%;height:100dvh;max-wi
 .recap-trend-delta{font-size:12px;color:var(--muted);font-weight:700}.recap-trend.good .recap-trend-delta{color:var(--accent)}
 .weigh-feedback{display:flex;align-items:flex-start;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);font-size:13px;line-height:1.45}
 .weigh-feedback.good{background:var(--accent-soft);border-color:var(--accent-border)}.weigh-feedback span{flex:1}.weigh-feedback .link-btn{text-decoration:none;font-size:18px;line-height:1;min-width:32px}
+
+/* Corps plus léger. */
+.body-form-card.collapsed>:not(.body-form-toggle){display:none}
+.body-form-card:not(.collapsed) .body-form-toggle{display:none}
+.body-form-card.collapsed{padding:0;overflow:hidden}
+.body-form-toggle{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:14px 16px;border:0;background:none;color:var(--ink);text-align:left}
+.bft-plus{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--surface2);color:var(--accent);font-size:18px;font-weight:800;flex:none}
+.body-form-toggle strong{display:block;font-size:15px}.body-form-toggle small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+#homeRoutines{display:none!important}
+.home-routines label:has([data-creatine-check]){display:none}
