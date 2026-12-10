@@ -1266,6 +1266,30 @@ function drawWeightChart(pts){
 // Corps : récapitulatif actuel (taille, poids, tour de taille) et ligne d’objectif.
 const bodyRecap=document.createElement('div');bodyRecap.className='card body-recap';bodyRecap.id='bodyRecap';
 $('#body .intro').after(bodyRecap);
+// Corps : moyenne sur 7 jours, tendance et message après la pesée.
+const meanOf=list=>list.reduce((s,w)=>s+n(w.weight),0)/list.length;
+function weightTrend(){
+  const list=weights();if(!list.length)return null;
+  let end=toMs(today()),cur=list.filter(w=>{const t=toMs(w.date);return t<=end&&t>end-7*dayMs});
+  if(!cur.length){end=toMs(list.at(-1).date);cur=list.filter(w=>{const t=toMs(w.date);return t<=end&&t>end-7*dayMs})}
+  const prev=list.filter(w=>{const t=toMs(w.date);return t<=end-7*dayMs&&t>end-14*dayMs});
+  const avg=meanOf(cur),prevAvg=prev.length?meanOf(prev):null;
+  return {avg,count:cur.length,delta:prevAvg===null?null:Number((avg-prevAvg).toFixed(1))};
+}
+function goalDirection(){const g=db.weightGoal;return g?.mode==='loss'?-1:g?.mode==='gain'?1:0}
+function trendTone(delta){if(delta===null)return '';const dir=goalDirection(),mode=db.weightGoal?.mode;if(mode==='maintain')return Math.abs(delta)<=0.3?'good':'';if(!dir||Math.abs(delta)<0.1)return '';return Math.sign(delta)===dir?'good':''}
+function trendText(delta){if(delta===null)return 'pas encore de semaine précédente pour comparer';if(Math.abs(delta)<0.1)return '→ stable sur la semaine';return (delta<0?'↓ ':'↑ ')+fmt(Math.abs(delta))+' kg vs semaine précédente'}
+let weighFeedback=null;
+function weighMessage(weight,prev){
+  const t=weightTrend(),dir=goalDirection(),avg=t?` Moyenne 7 jours : ${fmt(t.avg)} kg${t.delta!==null&&Math.abs(t.delta)>=0.1?' ('+(t.delta<0?'↓ ':'↑ ')+fmt(Math.abs(t.delta))+' kg sur la semaine)':''}.`:'';
+  if(prev===null)return {tone:'good',text:'Première pesée enregistrée 👍 Pèse-toi le matin, dans les mêmes conditions, pour suivre ta moyenne.'};
+  const d=Number((weight-prev).toFixed(1)),s=(d>0?'+':'−')+fmt(Math.abs(d))+' kg';
+  if(Math.abs(d)<0.1)return {tone:'',text:'Stable par rapport à ta dernière pesée.'+avg};
+  if(dir&&Math.sign(d)===dir)return {tone:'good',text:s+' depuis ta dernière pesée 👍'+avg};
+  if(dir&&Math.abs(d)>=0.5)return {tone:'',text:s+' : normal d’un jour à l’autre (eau, sel, repas de la veille). C’est la moyenne qui compte.'+avg};
+  if(dir)return {tone:'',text:s+' : petite variation, rien d’inquiétant.'+avg};
+  return {tone:'',text:s+' depuis ta dernière pesée.'+avg};
+}
 function renderBodyRecap(){
   const list=weights(),last=list.at(-1),prev=list.at(-2),height=n(db.goals?.profile?.height);
   const waists=db.body.filter(b=>validDate(b.date)&&n(b.waist)>0).sort((a,b)=>a.date.localeCompare(b.date));
@@ -1286,8 +1310,10 @@ function renderBodyRecap(){
     const detail=g.mode==='maintain'?(p.hit?'dans la zone ✓':'zone '+fmt(g.target-g.margin)+' – '+fmt(g.target+g.margin)+' kg'):p.hit?'objectif atteint ✓':'encore '+fmt(p.remain)+' kg '+(g.mode==='loss'?'à perdre':'à prendre');
     goal=`<div class="recap-goal"><div class="recap-goal-line"><span>🎯 Objectif</span><strong>${fmt(g.target)} kg</strong><span class="recap-goal-detail">${safe(label)} · ${detail}</span><button type="button" class="link-btn" data-recap="goal">Modifier</button></div>${p.progress===null?'':`<div class="progress"><i style="width:${Math.max(0,Math.min(100,p.progress))}%"></i></div>`}</div>`;
   }
-  const weighedToday=last?.date===today();
-  bodyRecap.innerHTML=`<div class="card-title"><h2>Aujourd’hui</h2>${last?`<span class="pill">Pesée · ${safe(dayShort(last.date))}</span>`:''}</div><div class="recap-grid">${cells}</div><button type="button" class="btn full weigh-cta${weighedToday?' done':''}" data-recap="weigh">${weighedToday?'✓ Pesé aujourd’hui · '+fmt(n(last.weight))+' kg — modifier':'⚖️ Me peser'}</button>${goal}`;
+  const weighedToday=last?.date===today(),trend=weightTrend();
+  const trendLine=trend&&list.length>=2?`<div class="recap-trend ${trendTone(trend.delta)}"><span>Moyenne 7 jours</span><strong>${fmt(trend.avg)}\u00a0kg</strong><span class="recap-trend-delta">${trendText(trend.delta)}</span></div>`:'';
+  const feedback=weighFeedback&&last&&weighFeedback.date===last.date?`<div class="weigh-feedback ${weighFeedback.tone}" role="status"><span>${safe(weighFeedback.text)}</span><button type="button" class="link-btn" data-recap="feedback-close" aria-label="Masquer le message">×</button></div>`:'';
+  bodyRecap.innerHTML=`<div class="card-title"><h2>Aujourd’hui</h2>${last?`<span class="pill">Pesée · ${safe(dayShort(last.date))}</span>`:''}</div>${feedback}<div class="recap-grid">${cells}</div>${trendLine}<button type="button" class="btn full weigh-cta${weighedToday?' done':''}" data-recap="weigh">${weighedToday?'✓ Pesé aujourd’hui · '+fmt(n(last.weight))+' kg — modifier':'⚖️ Me peser'}</button>${goal}`;
   $('#weightGoalCreate').hidden=true;
 }
 // Pesée rapide : poids précédent prérempli, réglage ±0,1 / ±0,5 kg, une seule pesée par jour (mise à jour si elle existe).
@@ -1302,9 +1328,9 @@ function openQuickWeigh(){
     const weight=Math.round(Number(form.get('weight'))*10)/10,date=String(form.get('date'));
     if(!validDate(date)||date>today()){notify('Choisis une date valide.');return false}
     if(!Number.isFinite(weight)||weight<20||weight>350){notify('Indique un poids entre 20 et 350 kg.');return false}
-    const existing=db.body.filter(b=>b.date===date&&n(b.weight)>0).at(-1);
+    const existing=db.body.filter(b=>b.date===date&&n(b.weight)>0).at(-1),prior=weights().filter(w=>w.date<date).at(-1),prevWeight=prior?n(prior.weight):null;
     const ok=update(()=>{if(existing){const i=db.body.findIndex(b=>b.id===existing.id);db.body[i]={...db.body[i],weight}}else db.body.push({id:uuid(),date,weight,waist:null,arm:null,chest:null,photo:''})},existing?'Pesée mise à jour ✓':'Pesée enregistrée ✓');
-    if(ok){view.bodyMonth=date.slice(0,7);render()}
+    if(ok){weighFeedback={date,...weighMessage(weight,prevWeight)};view.bodyMonth=date.slice(0,7);render()}
     return ok;
   });
   const input=$('#stingDialog .weigh-input');input.focus({preventScroll:true});input.select?.();
@@ -1318,6 +1344,7 @@ bodyRecap.addEventListener('click',e=>{
   const b=e.target.closest('[data-recap]');if(!b)return;
   const act=b.dataset.recap;
   if(act==='goal'){$('#weightGoalEdit').click();return}
+  if(act==='feedback-close'){weighFeedback=null;renderBodyRecap();return}
   if(act==='weight'||act==='weigh'){openQuickWeigh();return}
   if(act==='height'){
     const h=n(db.goals?.profile?.height);
