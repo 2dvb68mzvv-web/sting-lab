@@ -1239,14 +1239,39 @@ function renderBodyRecap(){
     const detail=g.mode==='maintain'?(p.hit?'dans la zone ✓':'zone '+fmt(g.target-g.margin)+' – '+fmt(g.target+g.margin)+' kg'):p.hit?'objectif atteint ✓':'encore '+fmt(p.remain)+' kg '+(g.mode==='loss'?'à perdre':'à prendre');
     goal=`<div class="recap-goal"><div class="recap-goal-line"><span>🎯 Objectif</span><strong>${fmt(g.target)} kg</strong><span class="recap-goal-detail">${safe(label)} · ${detail}</span><button type="button" class="link-btn" data-recap="goal">Modifier</button></div>${p.progress===null?'':`<div class="progress"><i style="width:${Math.max(0,Math.min(100,p.progress))}%"></i></div>`}</div>`;
   }
-  bodyRecap.innerHTML=`<div class="card-title"><h2>Aujourd’hui</h2>${last?`<span class="pill">Pesée · ${safe(dayShort(last.date))}</span>`:''}</div><div class="recap-grid">${cells}</div>${goal}`;
+  const weighedToday=last?.date===today();
+  bodyRecap.innerHTML=`<div class="card-title"><h2>Aujourd’hui</h2>${last?`<span class="pill">Pesée · ${safe(dayShort(last.date))}</span>`:''}</div><div class="recap-grid">${cells}</div><button type="button" class="btn full weigh-cta${weighedToday?' done':''}" data-recap="weigh">${weighedToday?'✓ Pesé aujourd’hui · '+fmt(n(last.weight))+' kg — modifier':'⚖️ Me peser'}</button>${goal}`;
   $('#weightGoalCreate').hidden=true;
 }
+// Pesée rapide : poids précédent prérempli, réglage ±0,1 / ±0,5 kg, une seule pesée par jour (mise à jour si elle existe).
+function openQuickWeigh(){
+  const list=weights(),last=list.at(-1),day=today(),todayEntry=list.filter(w=>w.date===day).at(-1);
+  const start=todayEntry?n(todayEntry.weight):last?n(last.weight):'';
+  openDialog(`<h2>⚖️ Pesée du jour</h2><p class="small muted">${last?'Dernière pesée : '+fmt(n(last.weight))+' kg · '+safe(dayShort(last.date)):'Première pesée : bienvenue !'}</p>
+  <div class="weigh-box"><input name="weight" class="weigh-input" type="number" min="20" max="350" step="0.1" inputmode="decimal" required aria-label="Poids en kg" value="${safe(start)}" placeholder="72,0"><span class="weigh-unit">kg</span></div>
+  <div class="weigh-steps">${[-0.5,-0.1,0.1,0.5].map(v=>`<button type="button" class="btn secondary" data-weigh-step="${v}" aria-label="${v>0?'Ajouter':'Retirer'} ${fmt(Math.abs(v))} kg">${v>0?'+':'−'}${fmt(Math.abs(v))}</button>`).join('')}</div>
+  <label class="field">Date<input name="date" type="date" required max="${day}" value="${day}"></label>
+  <p class="hint">Pour comparer d’un jour à l’autre : le matin, à jeun, dans les mêmes conditions.</p>`,form=>{
+    const weight=Math.round(Number(form.get('weight'))*10)/10,date=String(form.get('date'));
+    if(!validDate(date)||date>today()){notify('Choisis une date valide.');return false}
+    if(!Number.isFinite(weight)||weight<20||weight>350){notify('Indique un poids entre 20 et 350 kg.');return false}
+    const existing=db.body.filter(b=>b.date===date&&n(b.weight)>0).at(-1);
+    const ok=update(()=>{if(existing){const i=db.body.findIndex(b=>b.id===existing.id);db.body[i]={...db.body[i],weight}}else db.body.push({id:uuid(),date,weight,waist:null,arm:null,chest:null,photo:''})},existing?'Pesée mise à jour ✓':'Pesée enregistrée ✓');
+    if(ok){view.bodyMonth=date.slice(0,7);render()}
+    return ok;
+  });
+  const input=$('#stingDialog .weigh-input');input.focus({preventScroll:true});input.select?.();
+}
+$('#stingDialog').addEventListener('click',e=>{
+  const b=e.target.closest('[data-weigh-step]');if(!b)return;
+  const input=$('#stingDialog .weigh-input'),base=Number(input.value)||n(weights().at(-1)?.weight)||70;
+  input.value=(Math.round((base+Number(b.dataset.weighStep))*10)/10).toFixed(1);
+});
 bodyRecap.addEventListener('click',e=>{
   const b=e.target.closest('[data-recap]');if(!b)return;
   const act=b.dataset.recap;
   if(act==='goal'){$('#weightGoalEdit').click();return}
-  if(act==='weight'){$('#bodyForm').scrollIntoView({behavior:'smooth',block:'start'});$('#bodyForm [name=weight]').focus({preventScroll:true});return}
+  if(act==='weight'||act==='weigh'){openQuickWeigh();return}
   if(act==='height'){
     const h=n(db.goals?.profile?.height);
     openDialog(`<h2>Ma taille</h2><label class="field">Taille (cm)<input name="height" type="number" min="100" max="240" step="1" inputmode="numeric" required value="${h?safe(h):''}" placeholder="175"></label><p class="hint">Aussi utilisée par « Calculer mes objectifs ».</p>`,form=>{
