@@ -1562,7 +1562,7 @@ const tutorialSlides=[
 ];
 const tutorial=document.createElement('dialog');tutorial.className='tuto-screen';tutorial.setAttribute('aria-label','Tutoriel STING');document.body.append(tutorial);
 tutorial.innerHTML=`<div class="tuto-wrap"><header class="tuto-top"><div class="tuto-head"><span class="tuto-label">📘 Tutoriel</span><span class="tuto-count" aria-live="polite"></span></div><button type="button" class="link-btn tuto-skip" data-tuto="close">Passer</button></header>
-<div class="tuto-track" tabindex="0" autofocus aria-roledescription="carrousel">${tutorialSlides.map(([img,title,text],i)=>`<section class="tuto-slide" aria-roledescription="diapositive" aria-label="${i+1} sur ${tutorialSlides.length}"><div class="tuto-shot"><div class="tuto-phone"><div class="tuto-glass"><img src="tutorial/${img}.webp" alt="Exemple d’écran : ${safe(title)}" ${i<2?'':'loading="lazy"'} decoding="async"><span class="tuto-spot" data-spot="${img}" hidden></span></div><span class="tuto-sample">Exemple</span></div></div><div class="tuto-text"><span class="tuto-step">Étape ${i+1}</span><h2>${safe(title)}</h2><p>${safe(text)}</p></div></section>`).join('')}</div>
+<div class="tuto-track" tabindex="0" autofocus aria-roledescription="carrousel">${tutorialSlides.map(([img,title,text],i)=>`<section class="tuto-slide" aria-roledescription="diapositive" aria-label="${i+1} sur ${tutorialSlides.length}"><div class="tuto-shot"><div class="tuto-phone"><div class="tuto-glass"><img data-src="tutorial/${img}.webp" alt="Exemple d’écran : ${safe(title)}" decoding="async"><span class="tuto-spot" data-spot="${img}" hidden></span></div><span class="tuto-sample">Exemple</span></div></div><div class="tuto-text"><span class="tuto-step">Étape ${i+1}</span><h2>${safe(title)}</h2><p>${safe(text)}</p></div></section>`).join('')}</div>
 <div class="tuto-dots">${tutorialSlides.map((_,i)=>`<button type="button" class="tuto-dot" data-tuto-go="${i}" aria-label="Aller à l’écran ${i+1}"></button>`).join('')}</div>
 <footer class="tuto-foot"><button type="button" class="btn outline" data-tuto="prev" aria-label="Écran précédent">←</button><button type="button" class="btn" data-tuto="next"></button></footer></div>`;
 const tutoTrack=tutorial.querySelector('.tuto-track');let tutoIndex=0;
@@ -1588,7 +1588,8 @@ tutorial.addEventListener('click',e=>{
 });
 tutorial.addEventListener('close',()=>{try{localStorage.setItem(tutorialKey,'1')}catch{}setTimeout(()=>checkWeekly(),300)});
 window.addEventListener('resize',()=>{if(tutorial.open)tutoGo(tutoIndex,false)});
-function openTutorial(){if(!tutorial.open)tutorial.showModal();requestAnimationFrame(()=>tutoGo(0,false))}
+// Images chargées à l’ouverture (pas de chargement différé : Safari ne charge pas les images hors écran d’un carrousel horizontal).
+function openTutorial(){tutorial.querySelectorAll('img[data-src]').forEach(img=>{img.src=img.dataset.src;img.removeAttribute('data-src')});if(!tutorial.open)tutorial.showModal();requestAnimationFrame(()=>tutoGo(0,false))}
 {const card=document.createElement('div');card.className='card';card.innerHTML='<h2>Tutoriel</h2><p class="hint">Revois en images comment créer un programme, lancer une séance, suivre tes repas, ton corps et tes bilans.</p><button type="button" class="btn outline mt12" id="openTutorial">▶ Revoir le tutoriel</button>';sessionModeCard.after(card);card.querySelector('#openTutorial').onclick=openTutorial}
 let tutorialSeen=false;try{tutorialSeen=localStorage.getItem(tutorialKey)==='1'}catch{tutorialSeen=true}
 if(!tutorialSeen)setTimeout(()=>{if(!document.querySelector('dialog[open]'))openTutorial();else{const wait=setInterval(()=>{if(!document.querySelector('dialog[open]')){clearInterval(wait);openTutorial()}},500)}},600);
