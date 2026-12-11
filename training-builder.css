@@ -212,3 +212,11 @@ dialog.tuto-screen::backdrop{background:#000}
 #foodMatches{max-height:min(62vh,34rem);overscroll-behavior:contain}
 #foodMatches .food-match{width:100%;box-sizing:border-box}
 .brand-match small{color:var(--muted)}
+
+/* Reprendre un repas. */
+.reuse-card .hint{margin:-4px 0 10px}
+.reuse-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;margin-top:8px;border:1px solid var(--border);border-radius:14px;background:var(--surface2);color:var(--ink);min-height:56px}
+.reuse-item span:first-child{flex:1;min-width:0}.reuse-item strong{display:block;font-size:14px}
+.reuse-item small{display:block;color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reuse-add{flex:none;font-size:12px;font-weight:850;color:var(--accent)}
+.copy-days{display:flex;gap:8px;margin:12px 0 4px}.copy-days .chip{min-height:40px}
