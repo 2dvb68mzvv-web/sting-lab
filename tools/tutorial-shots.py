@@ -17,7 +17,11 @@ out.mkdir(parents=True, exist_ok=True)
 PORT = '8991'
 W, H = 390, 844
 
-def save(png, name, top=0, height=560):
+spots = {}
+def save(png, name, top=0, height=560, spot=None):
+    if spot:
+        bottom = min(H, top + height)
+        spots[name] = {k: round(v, 4) for k, v in {'x': (spot['x'] - 6) / W, 'y': (spot['y'] - 6 - top) / (bottom - top), 'w': (spot['w'] + 12) / W, 'h': (spot['h'] + 12) / (bottom - top)}.items()}
     img = Image.open(io.BytesIO(png))
     s = img.width / W
     img = img.crop((0, int(top * s), img.width, int(min(img.height, (top + height) * s))))
@@ -36,9 +40,14 @@ try:
         close = lambda: js("document.querySelectorAll('dialog[open]:not(.tb-screen):not(.focus-screen)').forEach(d=>d.close())")
         def page(name):
             close(); js(f"document.querySelector('.tab-bar [data-page={name}]').click()"); pg.wait_for_timeout(350); js("window.scrollTo({top:0,behavior:'instant'})")
-        def shot_el(selector, name, offset=-12, height=560):
+        def rect(expr):
+            return js(f"(()=>{{const e={expr};const r=e.getBoundingClientRect();return {{x:r.left,y:r.top,w:r.width,h:r.height}}}})()")
+        def snap(name, top=0, height=560, spot=None):
+            r = rect(spot) if spot else None
+            save(pg.screenshot(), name, top, height, r)
+        def shot_el(selector, name, offset=-12, height=560, spot=None):
             js(f"(()=>{{const e=document.querySelector('{selector}');window.scrollTo({{top:e.getBoundingClientRect().top+scrollY+({offset}),behavior:'instant'}})}})()"); pg.wait_for_timeout(250)
-            save(pg.screenshot(), name, 0, height)
+            snap(name, 0, height, spot)
 
         pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
         js(f"localStorage.setItem('{tuto_key}','1')")
@@ -55,24 +64,24 @@ try:
         # Programme : création en 3 étapes.
         page('training'); js("document.querySelector('#newTemplate').click()"); pg.wait_for_timeout(400)
         for g in ('Pectoraux', 'Épaules', 'Triceps'): pg.click(f'[data-group="{g}"]')
-        save(pg.screenshot(), 'programme-groupes', 0, 600)
+        snap('programme-groupes', 0, 600, "document.querySelector('[data-group=Pectoraux]')")
         pg.click('.tb-foot [data-act=next]'); pg.wait_for_timeout(400)
         for i in (0, 3, 6): pg.locator('[data-act=pick]').nth(i).click()
-        save(pg.screenshot(), 'programme-exercices', 40, 600)
+        snap('programme-exercices', 40, 600, "[...document.querySelectorAll('[data-act=pick]')].find(b=>b.getBoundingClientRect().top>200&&b.getAttribute('aria-pressed')!=='true')")
         pg.click('.tb-foot [data-act=next]'); pg.wait_for_timeout(400); pg.fill('[data-name]', 'Push')
-        save(pg.screenshot(), 'programme-reglages', 0, 600)
+        snap('programme-reglages', 0, 600, "document.querySelector('[data-name]')")
         pg.click('[data-act=save]'); pg.wait_for_timeout(500)
 
         # Lancer : choix du mode, focus, libre.
-        page('training'); shot_el('#templateGrid', 'seance-lancer', -70, 420)
+        page('training'); shot_el('#templateGrid', 'seance-lancer', -70, 420, "document.querySelector('[data-open-workout]')")
         js("document.querySelector('[data-open-workout]').click()"); pg.wait_for_timeout(500)
-        save(pg.screenshot(), 'seance-mode', 120, 560)
+        snap('seance-mode', 120, 560, "document.querySelector('.mode-options')")
         pg.click('[data-mode=focus]'); pg.wait_for_timeout(400)
         pg.fill('[data-fs-weight]', '60'); pg.fill('[data-fs-reps]', '10'); pg.click('[data-fs=done]'); pg.wait_for_timeout(2300)
-        save(pg.screenshot(), 'seance-focus', 0, 640)
+        snap('seance-focus', 0, 640, "document.querySelector('[data-fs=done]')")
         pg.click('[data-fs=free]'); pg.wait_for_timeout(300)
         js("document.querySelector('.tab-bar [data-page=food]').click()"); pg.wait_for_timeout(500)
-        save(pg.screenshot(), 'seance-libre', H - 380, 380)
+        snap('seance-libre', H - 380, 380, "document.querySelector('#sessionBar')")
         js("document.querySelector('#sessionBar').click()"); pg.wait_for_timeout(400)
         js("document.querySelector('#enterFocus, #workoutEditor .actions .btn.sm')?.click()"); pg.wait_for_timeout(300)
         js("document.querySelector('.fs-foot [data-fs=finish]')?.click()"); pg.wait_for_timeout(800); close()
@@ -84,17 +93,19 @@ try:
         pg.fill('#catalogSearch', 'riz blanc cuit'); pg.wait_for_timeout(300)
         if pg.locator('#foodMatches [data-pick]').count(): pg.locator('#foodMatches [data-pick]').first.click()
         pg.fill('#catalogSearch', ''); js("document.querySelector('#catalogSearch').dispatchEvent(new Event('input',{bubbles:true}))")
-        shot_el('#foodRemaining', 'repas-reste', -12, 480)
-        shot_el('#mealIngredients', 'repas-composer', -150, 560)
+        shot_el('#foodRemaining', 'repas-reste', -12, 480, "document.querySelector('#foodRemaining .rem-grid')")
+        shot_el('#mealIngredients', 'repas-composer', -150, 560, "document.querySelector('.qty-chips')")
         pg.click('#catalogSave'); pg.wait_for_timeout(2800)
 
         # Corps, Bilans, Accueil, Réglages.
-        page('body'); save(pg.screenshot(), 'corps', 190, 600)
-        pg.click('[data-body-range="3"]'); pg.wait_for_timeout(200); shot_el('#bodyRange', 'corps-courbe', -110, 520)
-        page('stats'); save(pg.screenshot(), 'bilans', 0, 640)
-        shot_el('#exportBtn', 'sauvegarde', -150, 330)
-        page('home'); save(pg.screenshot(), 'accueil', 0, 640)
+        page('body'); snap('corps', 190, 600, "document.querySelector('[data-recap=weigh]')")
+        pg.click('[data-body-range="3"]'); pg.wait_for_timeout(200); shot_el('#bodyRange', 'corps-courbe', -110, 520, "document.querySelector('#bodyRange')")
+        page('stats'); snap('bilans', 0, 640, "document.querySelector('#stats .card')")
+        shot_el('#exportBtn', 'sauvegarde', -150, 330, "document.querySelector('#exportBtn')")
+        page('home'); snap('accueil', 0, 640, "document.querySelector('#home .grid-2')")
         close(); js("document.querySelector('#openLabSettings').click()"); pg.wait_for_timeout(400); js("window.scrollTo({top:0,behavior:'instant'})")
-        shot_el('#labTheme', 'reglages', -120, 520)
+        shot_el('#labTheme', 'reglages', -120, 520, "document.querySelector('#labSessionMode')")
+    (out / 'spots.json').write_text(json.dumps(spots, indent=1))
+    print('écrit spots.json', len(spots))
 finally:
     srv.terminate()
