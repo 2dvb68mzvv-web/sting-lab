@@ -1416,7 +1416,8 @@ const weeklySettings=document.createElement('div');weeklySettings.className='car
 $('#labSettings').append(weeklySettings);
 function syncWeeklySettings(){const c=weeklyConfig();$('#weeklyAuto').checked=c.enabled;$('#weeklyTime').value=c.time;}
 weeklySettings.addEventListener('change',()=>{update(()=>{db.weeklyConfig={enabled:$('#weeklyAuto').checked,time:$('#weeklyTime').value||'21:00'}});});
-function checkWeekly(){if(document.querySelector('.tb-screen[open]')||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
+function tutorialPending(){try{return localStorage.getItem('sting_lab_tutorial_seen_v1')!=='1'}catch{return false}}
+function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open]')||tutorialPending()||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
 syncWeeklySettings();setTimeout(checkWeekly,500);setInterval(checkWeekly,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncWeeklySettings();checkWeekly()}});
 
 const builder=trainingBuilder({get db(){return db},safe,uuid,groups:EX_MUSCLE,templateById,labels:exerciseLabels,update,notify,openDialog});
@@ -1539,6 +1540,56 @@ const focusButton=document.createElement('button');focusButton.type='button';foc
 {const back=$('#workoutBack'),wrap=document.createElement('div');wrap.className='actions';back.before(wrap);wrap.append(focusButton,back)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepAwake()});
 setInterval(()=>{tickFocus();updateSessionBar()},500);
+
+// Tutoriel : diaporama plein écran, affiché une seule fois par appareil, à revoir depuis Réglages.
+const tutorialKey='sting_lab_tutorial_seen_v1';
+const tutorialSlides=[
+  ['accueil','Bienvenue sur STING 👋','Séances, repas et corps au même endroit. L’Accueil résume ta journée : calories, protéines, dernier poids, eau et routines à cocher.'],
+  ['programme-groupes','Créer un programme','Dans Sport, touche « + Créer une séance », puis choisis les groupes musculaires que tu veux travailler.'],
+  ['programme-exercices','Choisir tes exercices','Chaque exercice montre sa démonstration et les muscles travaillés en rouge. Touche + pour l’ajouter, ou la vignette pour voir sa fiche.'],
+  ['programme-reglages','Régler ta séance','Donne-lui un nom, ajuste séries, répétitions et ordre des exercices, puis enregistre.'],
+  ['seance-lancer','Lancer une séance','Dans Sport, touche ta séance pour la démarrer. STING te montre ce que tu as fait la dernière fois.'],
+  ['seance-mode','Focus ou libre ?','Au lancement, choisis comment suivre ta séance. Coche « Se souvenir » pour ne plus avoir la question : tu peux changer dans Réglages.'],
+  ['seance-focus','Mode focus','Plein écran, une série à la fois : saisis poids et répétitions, valide, le repos démarre tout seul. Fais tes exercices dans l’ordre que tu veux.'],
+  ['seance-libre','Mode libre','Navigue dans l’appli pendant ton repos : la barre « Séance en cours » te ramène à ta séance en un appui.'],
+  ['repas-reste','Ce qu’il te reste','Dans Repas, vois en direct les calories et protéines qu’il te reste, avec des idées riches en protéines à ajouter.'],
+  ['repas-composer','Composer un repas','Cherche un aliment ou scanne un code-barres, choisis la quantité en un appui, puis enregistre. Tes aliments récents et tes recettes reviennent en tête.'],
+  ['corps','Ton corps','Taille, poids et objectif en un coup d’œil. « Me peser » enregistre ta pesée en 2 secondes ; la moyenne sur 7 jours montre la vraie tendance.'],
+  ['corps-courbe','Ta courbe de poids','Choisis la période et compare ta moyenne à ton objectif en pointillé.'],
+  ['bilans','Les bilans','Chaque semaine et chaque mois : calories, protéines, séances, poids, comparaison entre deux mois et carte musculaire.'],
+  ['sauvegarde','Sauvegarde tes données','Tout est enregistré sur ce téléphone. Dans Bilans, exporte régulièrement une sauvegarde vers Fichiers ou iCloud Drive.'],
+  ['reglages','Les réglages','Le ⚙ en haut de l’écran : prénom, thème, mode de séance, affichage… et ce tutoriel, à revoir quand tu veux.']
+];
+const tutorial=document.createElement('dialog');tutorial.className='tuto-screen';tutorial.setAttribute('aria-label','Tutoriel STING');document.body.append(tutorial);
+tutorial.innerHTML=`<div class="tuto-wrap"><header class="tuto-top"><span class="tuto-count" aria-live="polite"></span><button type="button" class="link-btn tuto-skip" data-tuto="close">Passer</button></header>
+<div class="tuto-track" tabindex="0" autofocus aria-roledescription="carrousel">${tutorialSlides.map(([img,title,text],i)=>`<section class="tuto-slide" aria-roledescription="diapositive" aria-label="${i+1} sur ${tutorialSlides.length}"><div class="tuto-shot"><img src="tutorial/${img}.webp" alt="Capture : ${safe(title)}" ${i<2?'':'loading="lazy"'} decoding="async"></div><div class="tuto-text"><h2>${safe(title)}</h2><p>${safe(text)}</p></div></section>`).join('')}</div>
+<div class="tuto-dots">${tutorialSlides.map((_,i)=>`<button type="button" class="tuto-dot" data-tuto-go="${i}" aria-label="Aller à l’écran ${i+1}"></button>`).join('')}</div>
+<footer class="tuto-foot"><button type="button" class="btn outline" data-tuto="prev" aria-label="Écran précédent">←</button><button type="button" class="btn" data-tuto="next"></button></footer></div>`;
+const tutoTrack=tutorial.querySelector('.tuto-track');let tutoIndex=0;
+function tutoGo(i,smooth=true){tutoIndex=Math.max(0,Math.min(tutorialSlides.length-1,i));tutoTrack.scrollTo({left:tutoIndex*tutoTrack.clientWidth,behavior:smooth?'smooth':'instant'});tutoUi()}
+function tutoUi(){
+  const last=tutoIndex===tutorialSlides.length-1;
+  tutorial.querySelector('.tuto-count').textContent=(tutoIndex+1)+' / '+tutorialSlides.length;
+  tutorial.querySelector('[data-tuto=next]').textContent=last?'C’est parti 🚀':'Suivant →';
+  tutorial.querySelector('[data-tuto=prev]').disabled=tutoIndex===0;
+  tutorial.querySelector('.tuto-skip').hidden=last;
+  tutorial.querySelectorAll('.tuto-dot').forEach((d,i)=>{d.classList.toggle('active',i===tutoIndex);d.setAttribute('aria-current',i===tutoIndex?'step':'false')});
+}
+let tutoScroll;tutoTrack.addEventListener('scroll',()=>{clearTimeout(tutoScroll);tutoScroll=setTimeout(()=>{const i=Math.round(tutoTrack.scrollLeft/Math.max(1,tutoTrack.clientWidth));if(i!==tutoIndex){tutoIndex=i;tutoUi()}},60)},{passive:true});
+tutoTrack.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();tutoGo(tutoIndex+1)}if(e.key==='ArrowLeft'){e.preventDefault();tutoGo(tutoIndex-1)}});
+tutorial.addEventListener('click',e=>{
+  const go=e.target.closest('[data-tuto-go]');if(go){tutoGo(Number(go.dataset.tutoGo));return}
+  const b=e.target.closest('[data-tuto]');if(!b)return;
+  if(b.dataset.tuto==='prev')tutoGo(tutoIndex-1);
+  else if(b.dataset.tuto==='next'){if(tutoIndex===tutorialSlides.length-1)tutorial.close();else tutoGo(tutoIndex+1)}
+  else if(b.dataset.tuto==='close')tutorial.close();
+});
+tutorial.addEventListener('close',()=>{try{localStorage.setItem(tutorialKey,'1')}catch{}setTimeout(()=>checkWeekly(),300)});
+window.addEventListener('resize',()=>{if(tutorial.open)tutoGo(tutoIndex,false)});
+function openTutorial(){if(!tutorial.open)tutorial.showModal();requestAnimationFrame(()=>tutoGo(0,false))}
+{const card=document.createElement('div');card.className='card';card.innerHTML='<h2>Tutoriel</h2><p class="hint">Revois en images comment créer un programme, lancer une séance, suivre tes repas, ton corps et tes bilans.</p><button type="button" class="btn outline mt12" id="openTutorial">▶ Revoir le tutoriel</button>';sessionModeCard.after(card);card.querySelector('#openTutorial').onclick=openTutorial}
+let tutorialSeen=false;try{tutorialSeen=localStorage.getItem(tutorialKey)==='1'}catch{tutorialSeen=true}
+if(!tutorialSeen)setTimeout(()=>{if(!document.querySelector('dialog[open]'))openTutorial();else{const wait=setInterval(()=>{if(!document.querySelector('dialog[open]')){clearInterval(wait);openTutorial()}},500)}},600);
 
 // Premier affichage.
 setFormInput($('#foodForm'),'date',view.foodDate);setFormInput($('#bodyForm'),'date',today());$('#calGoal').value=db.goals.cal||'';$('#proGoal').value=db.goals.pro||'';$('#remindersEnabled').checked=!!db.reminders.enabled;$('#creatineReminderTime').value=db.reminders.creatine||'20:00';$('#foodReminderTime').value=db.reminders.food||'21:00';renderTemplateChoices();render();document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
