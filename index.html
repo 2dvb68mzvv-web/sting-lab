@@ -592,26 +592,70 @@ const normalizeFood = text => String(text).toLowerCase().normalize('NFD').replac
 function dishWords(name){
   return normalizeFood(name).replace(/^(?:un|une|le|la|les|des|l) /,'').replace(/^oeufs\b/,'oeuf').split(' ');
 }
-const foodIndex=(typeof STING_FOODS==='undefined'?[]:STING_FOODS).map((food,index)=>({food,index,words:dishWords(food.name)}));
-function findDishes(text){
-  if(!normalizeFood(text))return [];
-  const terms=dishWords(text);
-  const hits=[];
-  for(const item of foodIndex){
-    const words=item.words;
-    if(!words[0].startsWith(terms[0])||terms.length>1&&words[0]!==terms[0])continue;
-    let pos=1;
-    for(const term of terms.slice(1)){
-      while(pos<words.length&&!words[pos].startsWith(term))pos++;
-      if(pos===words.length){pos=-1;break}
-      pos++;
-    }
-    if(pos<0)continue;
-    const name=words.join(' '),query=terms.join(' ');
-    if(query==='oeuf'&&/^oeuf de (lompe|lump|cabillaud|truite|saumon)/.test(name))continue;
-    hits.push({item,index:item.index});
+// ===== Recherche d'aliments : classement par pertinence =====
+// Aliments génériques absents de Ciqual : médianes de produits Open Food Facts (ODbL), nombre de produits indiqué.
+const STING_EXTRA_FOODS=[
+  ['Skyr nature',[59,10,3.9,0.2],20,{label:'pot de 140 g',g:140},['skyr']],
+  ['Skyr aromatisé ou aux fruits',[73,8.8,8.3,0.3],109,{label:'pot de 140 g',g:140},['skyr']],
+  ['Whey protéine, poudre',[375,76.7,6.6,4],501,{label:'dose de 30 g',g:30},['proteine en poudre','protein','whey']],
+  ['Whey isolate, poudre',[366,83,5.2,1.2],130,{label:'dose de 30 g',g:30},['isolat','proteine en poudre isolate']],
+  ['Caséine, poudre',[355,77.2,6.8,1.9],48,{label:'dose de 30 g',g:30},['casein','proteine en poudre caseine']],
+  ['Barre protéinée',[374,32,30.4,14],149,{label:'barre de 45 g',g:45},['barre de proteine','protein bar','barre proteine']],
+  ['Boisson protéinée, prête à boire',[60,9.6,4.8,0.3],28,null,['shake proteine','proteine boisson','protein drink']],
+  ['Dessert protéiné (pudding)',[77,10,6.2,1.5],21,null,['pudding proteine','creme dessert proteinee','hipro dessert']],
+  ['Yaourt protéiné nature (type HiPRO)',[56,9.3,4.4,0.1],7,{label:'pot de 160 g',g:160},['hipro','yaourt riche en proteines']],
+  ['Préparation pour pancakes protéinés',[373,52,30,6.2],26,null,['pancake proteine','pancakes']]
+].map(([name,v,count,piece,aliases])=>({name,portion:'100 g',grams:100,source:'Valeurs moyennes · Open Food Facts ('+count+' produits)',approx:true,v,piece:piece||undefined,aliases,extra:true}));
+const foodIndex=[...(typeof STING_FOODS==='undefined'?[]:STING_FOODS),...STING_EXTRA_FOODS].map((food,index)=>({food,index,key:normalizeFood(food.name),words:dishWords(food.name),alt:(food.aliases||[]).map(dishWords)}));
+// Aliments du quotidien mis en avant, dans l'ordre de préférence au sein d'une même recherche.
+const commonFoods=["Lait demi-écrémé, UHT", "Lait demi-écrémé, pasteurisé", "Lait écrémé, UHT", "Lait entier, UHT", "Lait demi-écrémé (aliment moyen)", "Riz blanc, cuit, sans sel ajouté", "Riz basmati, cuit, sans sel ajouté", "Riz blanc, cru", "Riz thaï ou basmati, cru", "Riz complet, cuit, sans sel ajouté", "Riz complet, cru", "Pâtes sèches, standard, cuites, sans sel ajouté", "Pâtes sèches, standard, crues", "Pâtes sèches, au blé complet, cuites, sans sel ajouté", "Pâtes fraîches, aux oeufs, cuites, sans sel ajouté", "Pain blanc (par ex. : baguette, boule…)", "Pain de tradition française (par ex. : baguette, boule…)", "Pain de mie blanc, préemballé", "Pain complet ou intégral (à la farine T150)", "Pain de mie complet, préemballé", "Pain de campagne", "Pain aux céréales et/ou graines", "Poulet, filet sans peau grillé/poêlé", "Poulet, filet sans peau cru", "Poulet, cuisse, viande rôtie/cuite au four", "Poulet, viande et peau rôties/cuites au four", "Oeuf dur", "Oeuf cru", "Oeuf au plat, sans matière grasse", "Oeuf brouillé, avec matière grasse", "Oeuf à la coque", "Oeuf poché", "Oeuf, blanc (blanc d'oeuf), cuit", "Yaourt ou lait fermenté, nature", "Yaourt ou lait fermenté, nature, 0% MG", "Yaourt à la grecque nature", "Yaourt ou lait fermenté, aux fruits, sucré", "Yaourt ou lait fermenté, nature, sucré", "Fromage blanc, nature, 0% MG", "Fromage blanc, nature, 7-8% MG", "Emmental ou emmenthal", "Emmental ou emmenthal, râpé", "Mozzarella au lait de vache", "Comté", "Camembert au lait pasteurisé", "Banane, chair sans peau, crue", "Pomme, chair et peau, crue", "Pomme, chair sans peau, crue (aliment moyen)", "Pomme de terre, bouillie/cuite à l'eau", "Pomme de terre, rôtie/cuite au four", "Pomme de terre, sans peau, crue", "Boeuf, steak haché 5% MG cuit", "Boeuf, steak haché 15% MG cuit", "Boeuf, steak haché 5% MG cru", "Boeuf, steak haché 15% MG cru", "Boeuf, entrecôte, partie maigre grillée/poêlée", "Saumon, grillé/poêlé", "Saumon, élevage, cru", "Saumon fumé", "Saumon, cuit à la vapeur", "Thon, au naturel, appertisé, égoutté", "Thon à l'huile de tournesol, miettes, appertisées, égouttées", "Thon, cru", "Jambon cuit, supérieur", "Jambon cuit, supérieur, découenné dégraissé", "Jambon de dinde ou blanc de dinde en tranche", "Jambon de poulet ou blanc de poulet en tranche", "Jambon cru", "Beurre à 80% MG minimum, doux", "Beurre à 80% MG, demi-sel", "Beurre de cacahuète ou pâte d'arachide", "Huile d'olive vierge extra", "Huile de colza", "Huile de tournesol", "Sucre blanc", "Café, non instantané, sans sucres ajoutés, prêt à boire", "Café expresso, non instantané, sans sucres ajoutés, prêt à boire", "Chocolat noir 70 % de cacao environ, de dégustation, tablette", "Chocolat au lait, tablette", "Flocons d'avoine", "Haricot vert, bouilli/cuit à l'eau", "Haricot vert, appertisé, égoutté", "Haricot rouge, appertisé, égoutté", "Lentille verte, bouillie/cuite à l'eau", "Lentille corail, bouillie/cuite à l'eau", "Lentille verte, sèche", "Tomate ronde, crue", "Tomate sans précision, crue (aliment moyen)", "Tomate cerise, crue", "Carotte, crue", "Carotte, cuite (aliment moyen)", "Brocoli, cuit à la vapeur", "Brocoli, cru", "Courgette, chair et peau, cuite", "Épinard, cuit", "Amande, avec peau, sans sel ajouté", "Noix, cerneau, séchée", "Noix de cajou, grillée à sec, sans sel ajouté", "Confiture de fraise (extra ou classique)", "Confiture d'abricot (extra ou classique)", "Jus d'orange, pur jus", "Jus d'orange pressé", "Crème 30% MG, épaisse, rayon frais", "Crème 12 à 25% MG, légère, épaisse, rayon frais", "Crème 30% MG, fluide, UHT", "Compote de pomme, préemballée", "Compote de pomme, allégée en sucres, rayon ambiant", "Céréales pour petit déjeuner (aliment moyen)", "Muesli (aliment moyen)", "Boisson à l'amande, nature, sans sucres ajoutés, non enrichie, préemballée", "Boisson à l'avoine, nature, sans sucres ajoutés, non enrichie, préemballée", "Boisson au soja, nature, non enrichie, préemballée", "Cola, sucré", "Cola, sans sucres ajoutés, avec édulcorants", "Quinoa, bouilli/cuit à l'eau, sans sel ajouté", "Semoule ou graine de couscous, cuite, sans sel ajouté", "Patate douce, cuite", "Cabillaud, cuit à la vapeur", "Crevette, cuite", "Dinde, escalope grillée/poêlée", "Tofu nature, préemballé", "Croissant pur beurre, sans précision (aliment moyen)", "Croissant ordinaire, artisanal", "Pain au chocolat", "Frites de pommes de terre, surgelées, rôties/cuites au four", "Pizza au fromage ou pizza margherita, préemballée", "Thé infusé, sans sucres ajoutés", "Eau du robinet", "Avocat, chair sans peau, sans noyau, cru", "Miel", "Pâte à tartiner chocolat et noisette", "Fraise, crue", "Kiwi, chair sans peau, avec pépins, cru", "Orange, chair sans peau, sans pépins, crue", "Clémentine ou mandarine, chair sans peau, sans pépins, crue", "Poire, chair et peau, crue", "Raisin cru (aliment moyen)", "Galette de riz complet soufflé", "Biscotte classique", "Houmous, préemballé", "Mayonnaise (70% MG min.), préemballée", "Ketchup, préemballé"];
+const commonRank=new Map(commonFoods.map((name,i)=>[normalizeFood(name),i]));
+const extraOrder=new Map(STING_EXTRA_FOODS.map((f,i)=>[normalizeFood(f.name),i]));
+// Aliments rares ou très spécifiques : relégués en bas des résultats (toujours trouvables).
+const rareFood=/\b(chameau|jument|bufflonne|buflesse|renne|kangourou|autruche|nourrissons?|infantile|croissance|1er age|2e age|esters|sterol|lompe|lump|des 4|des 6)\b/;
+const lessCommonFood=/\b(brebis|chevre|restaurant|tunisiennes?|marocaine?s?|djerbien|tabouna|khlii|jollof|gluant|bissap|cheval|lait de poule|poule)\b/;
+// Synonymes du langage courant → noms du catalogue.
+const searchAliases=[[/^steak hache\b/,'boeuf steak hache'],[/^steak\b/,'boeuf steak'],[/^lait (d )?amande\b/,'boisson amande'],[/^lait (d )?avoine\b/,'boisson avoine'],[/^lait (de )?soja\b/,'boisson soja'],[/^lait (de )?riz\b/,'boisson riz'],[/^nutella\b/,'pate a tartiner'],[/^coca\b/,'cola'],[/^(blanc|escalope|filet) de poulet\b/,'poulet filet'],[/^(pdt|patates?)\b(?! douce)/,'pomme de terre'],[/^yaourt grec\b/,'yaourt a la grecque'],[/^couscous\b/,'semoule'],[/^huile (d )?olive\b/,'huile d olive'],[/^creme fraiche\b/,'creme 30'],[/^proteines?\b/,'whey'],[/^jambon blanc\b/,'jambon cuit'],[/^baguette\b/,'pain blanc'],[/^oeufs? au plat\b/,'oeuf au plat']];
+function matchLevel(words,terms){
+  if(words[0].startsWith(terms[0])&&(terms.length===1||words[0]===terms[0])){
+    let pos=1,ok=true;
+    for(const term of terms.slice(1)){while(pos<words.length&&!words[pos].startsWith(term))pos++;if(pos===words.length){ok=false;break}pos++}
+    if(ok)return 300+(words[0]===terms[0]?20:0);
   }
-  return hits.sort((a,b)=>foodAlphabet.compare(a.item.food.name,b.item.food.name)||a.index-b.index);
+  if(terms.every(t=>t.length>=3&&words.some(w=>w.startsWith(t))))return 120;
+  return 0;
+}
+function foodUsage(){
+  const usage=new Map();
+  for(const r of db.food)if(Array.isArray(r.ingredients))for(const x of r.ingredients)if(x&&x.name&&!x.code){const k=normalizeFood(x.name);usage.set(k,(usage.get(k)||0)+1)}
+  return usage;
+}
+function findDishes(text){
+  const q=normalizeFood(text);if(!q)return [];
+  const queries=[dishWords(q)];
+  for(const [re,rep] of searchAliases)if(re.test(q))queries.push(dishWords(q.replace(re,rep)));
+  const usage=foodUsage(),best=new Map();
+  for(const item of foodIndex){
+    let level=0;
+    for(const terms of queries)for(const words of [item.words,...item.alt])level=Math.max(level,matchLevel(words,terms));
+    if(!level)continue;
+    const key=item.key;
+    if(queries[0][0]==='oeuf'&&queries[0].length===1&&/^oeuf de (lompe|lump|cabillaud|truite|saumon)/.test(key))continue;
+    // Ordre : aliments déjà utilisés, puis aliments du quotidien (ordre de la liste), puis le reste.
+    // La correspondance en début de nom prime toujours sur une correspondance ailleurs dans le nom.
+    let score=level*100;
+    const used=usage.get(key);if(used)score+=5000+Math.min(used,20)*10;
+    const rank=commonRank.get(key);
+    if(rank!==undefined)score+=2000-rank;
+    else if(item.food.extra)score+=1000-extraOrder.get(key);
+    else{
+      if(rareFood.test(key))score-=150;else if(lessCommonFood.test(key))score-=50;
+      if(/\bpreemballee?s?\b/.test(key))score-=8;
+      score-=key.length*0.25;
+    }
+    const prev=best.get(key);if(!prev||score>prev.score)best.set(key,{item,index:item.index,score});
+  }
+  return [...best.values()].sort((a,b)=>b.score-a.score||foodAlphabet.compare(a.item.food.name,b.item.food.name));
 }
 const foodAlphabet=new Intl.Collator('fr',{sensitivity:'base',numeric:true});
 let ingredients=[];
@@ -628,6 +672,7 @@ const freshPieceWeights={
 };
 const freshLabels={clementine:'clémentine',peche:'pêche',echalote:'échalote'};
 function pieceFor(food){
+  if(food.piece&&food.piece.g>0)return food.piece;
   if(!food.grams||food.code||food.source==='Open Food Facts')return null;
   const name=normalizeFood(food.name),first=name.split(' ')[0];
   const unit=(label,g)=>({label,g});
@@ -717,7 +762,29 @@ function editCatalogMeal(record){
   $('#catalogCancel').hidden=false;drawIngredients();mealForm.scrollIntoView();
 }
 $('#catalogCancel').onclick=resetCatalog;
-let matchLimit=40;
+let matchLimit=12;
+// Produits de marque (Open Food Facts) : marque en premier, nom nettoyé, doublons fusionnés.
+function cleanProductName(name,brand){
+  let s=String(name||'').replace(/\s+/g,' ').trim();
+  s=s.replace(/\b\d+\s*[x×]\s*\d+(?:[.,]\d+)?\s*(?:g|kg|ml|cl|l)\b/gi,'').replace(/\b\d+(?:[.,]\d+)?\s*(?:g|gr|kg|ml|cl|l)\b\.?/gi,'').replace(/\b[x×]\s?\d+\b/gi,'').replace(/\(\s*\)/g,'');
+  const b=String(brand||'').split(',')[0].trim();
+  if(b&&s.toLowerCase().startsWith(b.toLowerCase()+' '))s=s.slice(b.length);
+  s=s.replace(/^[\s,–\-·|]+|[\s,–\-·|]+$/g,'').replace(/\s{2,}/g,' ');
+  if(s===s.toUpperCase()&&/[A-Z]{4}/.test(s))s=s.charAt(0)+s.slice(1).toLowerCase();
+  if(s.length>70)s=s.slice(0,67).replace(/\s\S*$/,'')+'…';
+  return s||String(name||'');
+}
+function tidyProducts(list,query){
+  const seen=new Map();
+  for(const p of list){
+    const brandLabel=String(p.brand||'').split(',')[0].trim(),cleanName=cleanProductName(p.name,brandLabel);
+    const key=normalizeFood(brandLabel)+'|'+normalizeFood(cleanName)+'|'+Math.round(p.v[0]);
+    if(!seen.has(key))seen.set(key,{...p,brandLabel,cleanName});
+  }
+  const q=normalizeFood(query);
+  return [...seen.values()].sort((a,b)=>Number(!a.brandLabel)-Number(!b.brandLabel)||Number(!normalizeFood(a.cleanName).startsWith(q))-Number(!normalizeFood(b.cleanName).startsWith(q))||a.cleanName.length-b.cleanName.length||a.brandLabel.localeCompare(b.brandLabel,'fr')).slice(0,300);
+}
+
 let productLimit=20, productMatches=[], searchVersion=0, searchTimer, productStatus='';
 function clearCatalogSearch(){
   searchVersion++;
@@ -727,6 +794,7 @@ function clearCatalogSearch(){
   showFoodMatches();
 }
 function productName(product){
+  if(product.cleanName)return product.brandLabel?product.cleanName+' ('+product.brandLabel+')':product.cleanName;
   return product.brand?product.name+' ('+product.brand+')':product.name;
 }
 function addCatalogProduct(product){
@@ -741,14 +809,24 @@ function showFoodMatches(){
   const matches=findDishes(query);
   const local=matches.slice(0,matchLimit).map(({item:{food:f},index})=>`<button class="btn outline food-match" type="button" data-pick="${index}"><strong>${safe(f.name)}</strong><small>${safe(servingPreview(f))}</small></button>`).join('');
   const moreLocal=matches.length>matchLimit?'<button type="button" class="btn outline" data-more-food>Voir plus</button>':'';
-  const products=productMatches.slice(0,productLimit).map((product,index)=>`<button type="button" class="btn outline food-match" data-pick-product="${index}"><strong>${safe(productName(product))}</strong><small>${safe(product.code)} · ${fmt(product.v[0],0)} kcal / 100 g ou ml</small></button>`).join('');
+  const products=productMatches.slice(0,productLimit).map((product,index)=>`<button type="button" class="btn outline food-match brand-match" data-pick-product="${index}"><span class="brand-name">${safe(product.brandLabel||'Sans marque')}</span><strong>${safe(product.cleanName||product.name)}</strong><small>${fmt(product.v[0],0)} kcal · ${fmt(product.v[1])} g protéines · pour 100 g ou ml</small></button>`).join('');
   const moreProducts=productMatches.length>productLimit?'<button type="button" class="btn outline" data-more-products>Voir plus de produits</button>':'';
-  const details=products?'<section aria-label="Produits Open Food Facts"><p class="small muted">Produits Open Food Facts</p>'+products+moreProducts+'</section>':'';
+  const details=products?'<section aria-label="Produits de marque"><p class="small muted quick-title">Produits de marque · '+productMatches.length+'</p>'+products+moreProducts+'</section>':'';
   const status=productStatus?'<p class="muted small" role="status">'+safe(productStatus)+'</p>':'';
   $('#foodMatches').innerHTML=recipeMatches(query)+local+moreLocal+details+status|| (query?'<p class="muted">Aucun aliment trouvé.</p>':'');
 }
-// Catalogue Open Food Facts suspendu dans la recherche manuelle pendant le nettoyage.
-$('#catalogSearch').oninput=()=>{searchVersion++;clearTimeout(searchTimer);matchLimit=40;productMatches=[];productStatus='';showFoodMatches();};
+// Produits de marque chargés à la demande (catalogue Open Food Facts), après une courte pause de frappe.
+$('#catalogSearch').oninput=()=>{
+  searchVersion++;clearTimeout(searchTimer);matchLimit=12;productLimit=20;productMatches=[];productStatus='';showFoodMatches();
+  const q=normalizeFood($('#catalogSearch').value);if(q.length<3)return;
+  const version=searchVersion;
+  searchTimer=setTimeout(async()=>{
+    productStatus='Recherche dans les produits de marque…';showFoodMatches();
+    try{const raw=await stingProducts.search(dishWords(q),dishWords);if(version!==searchVersion)return;productMatches=tidyProducts(raw,q);productStatus=''}
+    catch{if(version!==searchVersion)return;productStatus='Produits de marque indisponibles pour le moment.'}
+    showFoodMatches();
+  },350);
+};
 /* STING barcode beta */
 (()=>{
 const search=$('#catalogSearch'),wrap=document.createElement('div');wrap.style.cssText='display:flex;align-items:center;gap:8px';search.before(wrap);wrap.append(search);search.style.minWidth='0';search.style.flex='1';
@@ -813,7 +891,7 @@ scan.onclick=async()=>{if(d.open)return;d.showModal();lookupStarted=false;const 
 
 mealForm.addEventListener('click',event=>{
   const button=event.target.closest('button');
-  if(button?.hasAttribute('data-more-food')){matchLimit+=40;showFoodMatches();return}
+  if(button?.hasAttribute('data-more-food')){matchLimit+=20;showFoodMatches();return}
   if(button?.hasAttribute('data-more-products')){productLimit+=20;showFoodMatches();return}
   if(button?.hasAttribute('data-pick-product')){
     const product=productMatches[Number(button.dataset.pickProduct)];
@@ -823,7 +901,7 @@ mealForm.addEventListener('click',event=>{
   if(button?.hasAttribute('data-pick')){
     const f=foodIndex[Number(button.dataset.pick)].food;
     const piece=pieceFor(f);
-    ingredients.push({byPiece:!!piece,name:f.name,source:f.source,portion:f.portion,v:f.v,approx:f.approx,grams:f.grams||0,amount:piece?.g||f.grams||1});applyHabit(ingredients.at(-1));
+    ingredients.push({byPiece:!!piece,name:f.name,source:f.source,portion:f.portion,v:f.v,approx:f.approx,grams:f.grams||0,amount:piece?.g||f.grams||1,piece:f.piece});applyHabit(ingredients.at(-1));
     clearCatalogSearch();drawIngredients();
   }else if(button?.hasAttribute('data-drop')){ingredients.splice(Number(button.dataset.drop),1);drawIngredients()}
 });
@@ -890,6 +968,47 @@ function quantityChips(f,i,history){
   else for(const [v,l] of [[0.5,'½ portion'],[1,'1 portion'],[2,'2 portions']])add(v,l);
   for(const a of habitualAmounts(f,history).slice(0,2)){const v=f.byPiece&&piece?a/piece.g:a;const existing=opts.find(o=>o.value===Number(Number(v).toFixed(3)));if(existing)existing.habit=true;else opts.unshift({value:Number(Number(v).toFixed(3)),label:'Habituel : '+fmt(v)+(f.byPiece&&piece?' × '+piece.label:f.grams?' '+ingredientUnit(f):' portion'),habit:true})}
   return `<div class="qty-chips" role="group" aria-label="Quantités rapides">${opts.map(o=>`<button type="button" class="qty-chip${o.habit?' habit':''}" data-qty="${i}" data-value="${o.value}" aria-pressed="${Math.abs(o.value-current)<1e-6}">${o.habit&&!o.label.startsWith('Habituel')?'★ ':''}${safe(o.label)}</button>`).join('')}</div>`;
+}
+// Saisie en une phrase : « 2 œufs, 150 g de riz, 1 banane » → ingrédients à vérifier (hors ligne).
+const phraseNumbers={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,demi:0.5,demie:0.5,moitie:0.5};
+const phraseUnits=[[/^(kg|kilos?|kilogrammes?)$/,'g',1000],[/^(g|gr|grs|grammes?)$/,'g',1],[/^(ml|millilitres?)$/,'g',1],[/^(cl|centilitres?)$/,'g',10],[/^(l|litres?)$/,'g',1000],[/^cas$/,'g',15],[/^cac$/,'g',5],[/^verres?$/,'g',200],[/^bols?$/,'g',250],[/^tasses?$/,'g',150],[/^poignees?$/,'g',30],[/^tranches?$/,'slice',0],[/^(pots?|portions?|doses?|scoops?|mesures?|barres?|pieces?|morceaux?|unites?|boites?)$/,'unit',0]];
+const unitWeights={yaourt:125,compote:100,biscotte:8,croissant:60,pain:50,cookie:12,biscuit:10,galette:8,carre:10,crepe:60,gaufre:50,saucisse:50,merguez:50,nugget:20,clementine:75};
+const sliceWeights={pain:35,jambon:45,fromage:20,emmental:20,saumon:30,dinde:30,bacon:15,brioche:30};
+const phraseNorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/\b1\/2\b/g,'0.5').replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([a-z])/g,'$1 $2').replace(/\b(cuilleres?|cuill|c) (a |a la )?soupe\b/g,'cas').replace(/\b(cuilleres?|cuill|c) (a |a )?cafe\b/g,'cac').replace(/[^a-z0-9.]+/g,' ').trim();
+function parsePhrase(text){
+  const added=[],missed=[];
+  for(const chunk of String(text).split(/[,;\n+]|\s(?:et|avec|puis)\s/i).map(x=>x.trim()).filter(Boolean)){
+    const t=phraseNorm(chunk).split(' ').filter(Boolean);let i=0,qty=null,unit=null,factor=1;
+    if(t[i]&&/^\d+(\.\d+)?$/.test(t[i])){qty=Number(t[i]);i++}
+    else if(t[i]&&phraseNumbers[t[i]]!==undefined){qty=phraseNumbers[t[i]];i++;if((t[i-1]==='un'||t[i-1]==='une')&&/^demie?$/.test(t[i]||'')){qty=0.5;i++}}
+    for(const [re,kind,f] of phraseUnits)if(t[i]&&re.test(t[i])){unit=kind;factor=f;i++;break}
+    while(t[i]&&/^(de|d|du|des|l|la|le|les)$/.test(t[i]))i++;
+    const query=t.slice(i).join(' ');
+    const hit=query&&findDishes(query)[0];
+    if(!hit){missed.push(chunk);continue}
+    const f=hit.item.food,piece=pieceFor(f),n=qty??1,first=hit.item.key.split(' ')[0];
+    let amount,byPiece=false,approx=!!f.approx;
+    if(unit==='g')amount=n*factor;
+    else if(unit==='slice'){amount=n*(sliceWeights[first]||30);approx=true}
+    else if(piece){amount=n*piece.g;byPiece=true}
+    else if(!unit&&qty===null&&!unitWeights[first]){amount=100;approx=true}
+    else{amount=n*(unitWeights[first]||100);approx=true}
+    added.push({byPiece,name:f.name,source:f.source,portion:f.portion,v:f.v,approx,grams:f.grams||0,amount:Math.round(amount*10)/10,piece:f.piece});
+  }
+  return {added,missed};
+}
+{
+  const box=document.createElement('details');box.className='phrase-box';
+  box.innerHTML='<summary>✍️ Écrire tout le repas en une phrase</summary><label class="field">Ton repas<textarea rows="2" data-phrase placeholder="2 œufs, 150 g de riz, 1 banane, 1 yaourt"></textarea></label><p class="hint">Sépare les aliments par des virgules. Astuce : touche 🎤 sur le clavier pour dicter.</p><button type="button" class="btn" data-phrase-add>Ajouter ces aliments</button><p class="small mt12" data-phrase-status role="status"></p>';
+  $('#foodMatches').before(box);
+  box.querySelector('[data-phrase-add]').onclick=()=>{
+    const area=box.querySelector('[data-phrase]'),status=box.querySelector('[data-phrase-status]');
+    const {added,missed}=parsePhrase(area.value);
+    if(!added.length&&!missed.length){status.textContent='Écris au moins un aliment, par exemple « 2 œufs, 1 banane ».';return}
+    ingredients.push(...added);drawIngredients();
+    status.innerHTML=(added.length?`✓ ${added.length} ${plural(added.length,'aliment ajouté','aliments ajoutés')} : vérifie les quantités ci-dessous.`:'')+(missed.length?`<br><span class="muted">Pas trouvé : ${missed.map(m=>'« '+safe(m)+' »').join(', ')}. Cherche-le avec la recherche.</span>`:'');
+    if(added.length)area.value='';
+  };
 }
 // Carte « Il te reste » et suggestions protéinées.
 const remainingCard=document.createElement('div');remainingCard.className='card remaining-card';remainingCard.id='foodRemaining';
