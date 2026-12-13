@@ -354,7 +354,7 @@ $('#restReset').addEventListener('click', resetRestClock);
 document.addEventListener('visibilitychange', renderRestClock);
 function closeWorkout(){exitFocus();sessionStart=null;resetRestClock();view.workoutTemplate=null;view.editingTrainingId=null;$('#workoutChoices').classList.remove('hidden');$('#workoutEditor').classList.add('hidden');$('#workoutForm').reset();window.scrollTo({top:0,behavior:'instant'})}
 function saveWorkout(event){event.preventDefault();const previous=db.training.find(s=>s.id===view.editingTrainingId);const t=templateById(view.workoutTemplate);if(!t&&!previous)return;const date=$('#workoutDate').value;if(!validDate(date)){alert('Choisis une date valide.');return}const exercises=[];let error='';for(const block of $$('#workoutExercises .exercise')){const sets=[];for(const row of block.querySelectorAll('tbody tr')){const ws=row.querySelector('.set-weight').value,rs=row.querySelector('.set-reps').value;if(ws===''&&rs==='')continue;if(ws===''||rs===''){error='Chaque série enregistrée doit avoir un poids et un nombre de répétitions. Supprime ou vide une série non effectuée.';break}const w=Number(ws),r=Number(rs);if(!Number.isFinite(w)||!Number.isInteger(r)||w<0||w>1000||r<1||r>200){error='Poids ou répétitions invalides.';break}sets.push({weight:w,reps:r})}if(error)break;if(sets.length)exercises.push({id:block.dataset.exercise,sets})}if(error){alert(error);return}if(!exercises.length){alert('Renseigne au moins une série effectuée avant d’enregistrer la séance.');return}const oldId=view.editingTrainingId;const record={id:oldId||activeSessionId||uuid(),date,type:previous?.type||t.title,kind:'program',templateId:view.workoutTemplate,exercises,notes:$('#workoutNotes').value.slice(0,900),durationSeconds:sessionDuration(previous,date),createdAt:previous?.createdAt||Date.now()};if(update(()=>{if(oldId){const i=db.training.findIndex(x=>String(x.id)===String(oldId));if(i<0)throw Error('Séance introuvable');db.training[i]={...db.training[i],...record}}else if(!db.training.some(x=>x.id===record.id))db.training.push(record)},oldId?'Séance modifiée ✓':'Séance enregistrée ✓')){clearSessionDraft();closeWorkout();renderDraftNotice();showSessionReport(record)}}
-function renderTraining(){const sessions=workouts();$('#workoutCount').textContent=sessions.length+' séances';const visible=sessions.slice(0,view.trainingListLimit);$('#trainingList').innerHTML=visible.length?visible.map(s=>{const program=s.kind==='program';const completed=program?(s.exercises||[]).reduce((total,e)=>total+(e.sets?.length||0),0):0;const text=s.type||'Séance';const detail=program?`${s.exercises?.length||0} exercices · ${completed} séries${s.notes?' · '+s.notes:''}`:`${s.minutes?fmt(s.minutes,0)+' min · ':''}${s.notes||'Ancienne séance (V1)'}`;return `<div class="list-item"><div class="row top"><div style="flex:1;min-width:0"><button type="button" class="btn outline sm" data-session-report="${safe(s.id)}">${dayName(s.date)} · ${safe(text)} ›</button><div class="item-detail pre-wrap">${safe(detail)}</div></div><div class="actions">${program?`<button type="button" class="btn outline sm" data-edit-training="${safe(s.id)}">Modifier</button>`:''}<button type="button" class="btn secondary sm" data-delete-type="training" data-id="${safe(s.id)}" aria-label="Supprimer séance">×</button></div></div></div>`}).join('')+(sessions.length>view.trainingListLimit?'<button type="button" class="btn outline full mt12" data-more-training>Afficher 20 séances de plus</button>':''):'<div class="empty">Pas de séance enregistrée pour le moment.</div>';
+function renderTraining(){const sessions=workouts();$('#workoutCount').textContent=sessions.length+' séances';const visible=sessions.slice(0,view.trainingListLimit);$('#trainingList').innerHTML=visible.length?visible.map(s=>{const program=s.kind==='program',hyrox=s.kind==='hyrox'&&s.hyrox;const completed=program?(s.exercises||[]).reduce((total,e)=>total+(e.sets?.length||0),0):0;const text=s.type||'Séance';const detail=hyrox?(()=>{const t=hxTotals(s.hyrox);return 'Temps total '+hxTime(s.hyrox.totalMs)+(t.run?' · Course '+hxTime(t.run):'')+(t.st?' · Stations '+hxTime(t.st):'')+(s.notes?' · '+s.notes:'')})():program?`${s.exercises?.length||0} exercices · ${completed} séries${s.notes?' · '+s.notes:''}`:`${s.minutes?fmt(s.minutes,0)+' min · ':''}${s.notes||'Ancienne séance (V1)'}`;return `<div class="list-item"><div class="row top"><div style="flex:1;min-width:0"><button type="button" class="btn outline sm" data-session-report="${safe(s.id)}">${dayName(s.date)} · ${safe(text)} ›</button><div class="item-detail pre-wrap">${safe(detail)}</div></div><div class="actions">${program?`<button type="button" class="btn outline sm" data-edit-training="${safe(s.id)}">Modifier</button>`:''}<button type="button" class="btn secondary sm" data-delete-type="training" data-id="${safe(s.id)}" aria-label="Supprimer séance">×</button></div></div></div>`}).join('')+(sessions.length>view.trainingListLimit?'<button type="button" class="btn outline full mt12" data-more-training>Afficher 20 séances de plus</button>':''):'<div class="empty">Pas de séance enregistrée pour le moment.</div>';
  const select=$('#exerciseSelect'),old=select.value||'smith';select.innerHTML=alphabeticalExercises(exerciseLabels()).map(([id,label])=>`<option value="${id}">${safe(label)}</option>`).join('');select.value=exerciseLabel(old)!==old?old:'smith';const id=select.value,history=exerciseHistory(id),exerciseMetric=view.exerciseMetric,unit={weight:'kg',reps:'reps',volume:'kg·reps'}[exerciseMetric],pts=history.map((r,i)=>({date:r.date,label:dayShort(r.date),value:r[exerciseMetric]}));$$('[data-exercise-metric]').forEach(b=>b.classList.toggle('active',b.dataset.exerciseMetric===exerciseMetric));drawChart('#exerciseChart',pts,unit,'exerciseChartInfo',{digits:exerciseMetric==='reps'?0:1,wide:history.length>14});const first=history[0],last=history.at(-1);const personal=history.length?history.reduce((best,r)=>r.weight>best.weight?r:best,history[0]):null;$('#exerciseStats').innerHTML=[infoCell('Meilleure charge',personal?fmt(personal.weight)+' kg':'—',personal?dayShort(personal.date):''),infoCell('Dernière performance',last?`${fmt(last.weight)} kg × ${fmt(last.reps,0)}`:'—',last?dayShort(last.date):''),infoCell('Variation depuis le début',first&&last&&history.length>1?`${last.weight-first.weight>=0?'+':''}${fmt(last.weight-first.weight)} kg`:'—'),infoCell('Séances consignées',history.length)].join('')}
 function calendarMarkup(month,kind){const [y,m]=month.split('-').map(Number),offset=(new Date(y,m-1,1).getDay()+6)%7,total=lastDay(month),selected=kind==='creatine'?view.calendarCreatineDate:view.calendarSportDate;const days=['L','M','M','J','V','S','D'];let s=days.map(d=>`<span class="weekday">${d}</span>`).join('');for(let j=0;j<offset;j++)s+='<span class="cal-space"></span>';for(let d=1;d<=total;d++){const date=month+'-'+pad2(d),on=!!db.habits[date],sessions=db.training.filter(x=>x.date===date),gym=sessions.some(isGym);let clazz='cal-day';if(kind==='creatine'&&on)clazz+=' checked';if(kind==='sport'&&gym)clazz+=' workout';if(date===selected)clazz+=' selected';if(date>today())clazz+=' future';const label=kind==='creatine'?(on?'créatine prise':'pas de créatine enregistrée'):(gym?`${sessions.filter(isGym).length} séance(s) salle`:'aucune séance');s+=`<button type="button" class="${clazz}" data-calendar="${kind}" data-day="${date}" ${kind==='creatine'&&date>today()?'disabled':''} aria-label="${safe(dayName(date))} : ${safe(label)}" aria-pressed="${date===selected}">${d}</button>`}return `<div class="calendar">${s}</div>`}
 function monthSessions(month){return db.training.filter(t=>String(t.date||'').startsWith(month))}
@@ -1198,6 +1198,7 @@ try {
   }
   if (saved?.tabColors && typeof saved.tabColors==='object') {for(const key of ['home','food','body','training','stats'])if(['gold','original','ocean','red'].includes(saved.tabColors[key]))labPreferences.tabColors[key]=saved.tabColors[key];}
   if (Array.isArray(saved?.hidden)) labPreferences.hidden = saved.hidden;
+  if (saved?.hyrox && typeof saved.hyrox === 'object' && !Array.isArray(saved.hyrox)) labPreferences.hyrox = saved.hyrox;
   if (typeof saved?.firstName === 'string') {
     labPreferences.firstName = saved.firstName.trim().slice(0, labFirstNameInput.maxLength);
   }
@@ -1550,7 +1551,7 @@ function reportMap(list,end,days){const rows=muscleTotals(list,db.customExercise
 function metricBlock(m,count){return '<div class="summary-cells">'+infoCell('Séances',count)+infoCell('Durée',m.known?durationLabel(m.duration)+(m.known<count?' (partielle)':''):'—')+infoCell('Exercices',m.exercises)+infoCell('Séries',m.sets)+infoCell('Répétitions',m.reps)+infoCell('Tonnage',fmt(m.volume,0)+' kg')+'</div>'}
 function showSessionReport(t){const m=sessionMetrics([t]),records=sessionRecords(t),prev=priorSessions(t).filter(x=>x.templateId===t.templateId&&t.templateId).sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0)).at(-1);let comparison='';if(prev){const p=sessionMetrics([prev]);const diff=m.volume-p.volume;comparison='<div class="card"><h2>Comparaison précédente</h2>'+infoCell('Tonnage',(diff>=0?'+':'')+fmt(diff,0)+' kg',dayShort(prev.date))+infoCell('Séries',String(m.sets-p.sets))+infoCell('Répétitions',String(m.reps-p.reps))+'<p class="hint">La composition des séances peut différer.</p></div>';}
 openReport('<div class="report-head"><p class="accent strong">✓ STING PERFORMANCE</p><h1>SÉANCE TERMINÉE</h1><h2>'+safe(t.type||'Séance')+'</h2><p class="muted">'+safe(dayName(t.date))+'</p></div><div class="card">'+metricBlock(m,1)+'</div>'+(records.length?'<div class="card"><h2>🏆 '+records.length+' nouveaux records</h2>'+records.map(([id,k,a,b,u])=>'<div class="list-item"><strong>'+safe(exerciseLabel(id))+'</strong><p class="small">'+safe(k)+' · '+fmt(a)+' → <strong class="accent">'+fmt(b)+' '+u+'</strong></p></div>').join('')+'</div>':'')+reportMap([t],t.date,1)+comparison);}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-session-report]');if(b){const t=db.training.find(x=>x.id===b.dataset.sessionReport);if(t)showSessionReport(t);}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-session-report]');if(b){const t=db.training.find(x=>x.id===b.dataset.sessionReport);if(t?.kind==='hyrox'&&t.hyrox)showHyroxReport(t);else if(t)showSessionReport(t);}});
 function weeklyConfig(){return {enabled:true,time:'21:00',...db.weeklyConfig}}
 function latestWeekEnd(){const now=new Date(),day=now.getDay(),time=pad2(now.getHours())+':'+pad2(now.getMinutes());return shiftFoodDate(today(),-day-(day===0&&time<weeklyConfig().time?7:0));}
 function weekDates(end){return Array.from({length:7},(_,i)=>shiftFoodDate(end,i-6))}
@@ -1746,6 +1747,171 @@ function openTutorial(){tutorial.querySelectorAll('img[data-src]').forEach(img=>
 {const card=document.createElement('div');card.className='card';card.innerHTML='<h2>Tutoriel</h2><p class="hint">Revois en images comment créer un programme, lancer une séance, suivre tes repas, ton corps et tes bilans.</p><button type="button" class="btn outline mt12" id="openTutorial">▶ Revoir le tutoriel</button>';sessionModeCard.after(card);card.querySelector('#openTutorial').onclick=openTutorial}
 let tutorialSeen=false;try{tutorialSeen=localStorage.getItem(tutorialKey)==='1'}catch{tutorialSeen=true}
 if(!tutorialSeen)setTimeout(()=>{if(!document.querySelector('dialog[open]'))openTutorial();else{const wait=setInterval(()=>{if(!document.querySelector('dialog[open]')){clearInterval(wait);openTutorial()}},500)}},600);
+
+// ===== Mode HYROX (caché, activable dans Réglages) =====
+const HX_DIVISIONS={
+  'open-w':{label:'Open femmes',push:102,pull:78,kb:16,bag:10,ball:4,target:'2,70 m',level:'w'},
+  'open-m':{label:'Open hommes',push:152,pull:103,kb:24,bag:20,ball:6,target:'3,00 m',level:'m'},
+  'pro-w':{label:'Pro femmes',push:152,pull:103,kb:24,bag:20,ball:6,target:'2,70 m'},
+  'pro-m':{label:'Pro hommes',push:202,pull:153,kb:32,bag:30,ball:9,target:'3,00 m'},
+  'dbl-w':{label:'Doubles femmes',push:102,pull:78,kb:16,bag:10,ball:4,target:'2,70 m'},
+  'dbl-m':{label:'Doubles hommes',push:152,pull:103,kb:24,bag:20,ball:6,target:'3,00 m'},
+  'dbl-x':{label:'Doubles mixte',push:152,pull:103,kb:24,bag:20,ball:6,target:'2,70 m (F) · 3,00 m (H)'}
+};
+const HX_STATIONS=[
+  {k:'ski',name:'SkiErg',vol:'1 000 m',std:'Les deux pieds restent sur la plateforme.'},
+  {k:'push',name:'Sled Push',vol:'50 m · 4 × 12,5 m',load:d=>d.push+' kg (traîneau compris)',std:'Le traîneau passe entièrement la ligne avant de repartir.'},
+  {k:'pull',name:'Sled Pull',vol:'50 m · 4 × 12,5 m',load:d=>d.pull+' kg (traîneau compris)',std:'Reste dans ta zone, la corde reste dans le couloir.'},
+  {k:'bbj',name:'Burpee Broad Jumps',vol:'80 m',std:'Poitrine au sol, mains à 30 cm max des pieds, saut pieds joints.'},
+  {k:'row',name:'Rameur',vol:'1 000 m',std:'Pieds sur les cale-pieds, reste assis.'},
+  {k:'farm',name:'Farmers Carry',vol:'200 m',load:d=>'2 × '+d.kb+' kg',std:'Tu peux poser les kettlebells, sans avancer.'},
+  {k:'lunge',name:'Sandbag Lunges',vol:'100 m',load:d=>d.bag+' kg',std:'Sac sur les deux épaules, genou arrière au sol, fentes alternées.'},
+  {k:'wb',name:'Wall Balls',vol:'100 répétitions',load:d=>d.ball+' kg · cible '+d.target,std:'Squat sous la parallèle, la balle touche la cible.'}
+];
+const HX_FORMATS={full:{label:'Course complète',from:0,to:8},half1:{label:'Demi-simulation 1 (stations 1 à 4)',from:0,to:4},half2:{label:'Demi-simulation 2 (stations 5 à 8)',from:4,to:8}};
+const HX_LEVELS={m:[[65,'Élite'],[80,'Compétitif'],[105,'Intermédiaire'],[Infinity,'Débutant']],w:[[70,'Élite'],[85,'Compétitif'],[110,'Intermédiaire'],[Infinity,'Débutant']]};
+const hxDraftKey='sting_lab_hyrox_race_v1';
+let hxPrefs={enabled:false,division:'open-m',runDist:1000};
+try{const s=labPreferences.hyrox;if(s&&typeof s==='object'){hxPrefs.enabled=s.enabled===true;if(HX_DIVISIONS[s.division])hxPrefs.division=s.division;if([1000,800,500].includes(s.runDist))hxPrefs.runDist=s.runDist}}catch{}
+labPreferences.hyrox=hxPrefs;
+function saveHx(){labPreferences.hyrox=hxPrefs;saveLabPreferences()}
+function hxSteps(format,runDist){const f=HX_FORMATS[format]||HX_FORMATS.full,out=[];for(let i=f.from;i<f.to;i++){out.push({k:'run'+(i+1),name:'Course '+(i+1),vol:runDist>=1000?'1 km':runDist+' m',run:true});out.push({...HX_STATIONS[i],num:i+1})}return out}
+function hxTime(ms,tenths=false){ms=Math.max(0,Math.round(ms||0));const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60,p=v=>String(v).padStart(2,'0');return (h?h+':'+p(m):String(m))+':'+p(s)+(tenths?','+Math.floor(ms%1000/100):'')}
+function hxParse(v){v=String(v||'').trim().replace(/[hH.,]/g,':');if(!v)return null;if(!/^\d{1,3}(:\d{1,2}){0,2}$/.test(v))return NaN;const parts=v.split(':').map(Number);if(parts.slice(1).some(x=>x>59))return NaN;let s=0;for(const x of parts)s=s*60+x;if(parts.length===1)s*=60;return s*1000}
+const hxRaces=()=>db.training.filter(t=>t.kind==='hyrox'&&t.hyrox&&Number.isFinite(t.hyrox.totalMs));
+const hxSame=(a,b)=>a.hyrox.format===b.format&&a.hyrox.runDist===b.runDist&&a.hyrox.division===b.division;
+function hxBest(key,excludeId){return hxRaces().filter(t=>t.id!==excludeId&&hxSame(t,key)).sort((a,b)=>a.hyrox.totalMs-b.hyrox.totalMs)[0]||null}
+function hxLevel(h){const d=HX_DIVISIONS[h.division];if(h.format!=='full'||h.runDist!==1000||!d?.level)return null;const min=h.totalMs/60000;return HX_LEVELS[d.level].find(([lim])=>min<lim)[1]}
+function hxTotals(h){let run=0,st=0;for(const s of h.splits||[]){if(!Number.isFinite(s.ms))continue;if(String(s.k).startsWith('run'))run+=s.ms;else st+=s.ms}return {run,st}}
+function hxTitle(h){return 'HYROX · '+(HX_FORMATS[h.format]?.label||'Course')}
+function hxLoadDraft(){try{const d=JSON.parse(localStorage.getItem(hxDraftKey)||'null');return d&&HX_FORMATS[d.format]&&Array.isArray(d.marks)&&Number.isFinite(d.start)?d:null}catch{return null}}
+function hxSaveDraft(){try{if(hxRace)localStorage.setItem(hxDraftKey,JSON.stringify(hxRace));else localStorage.removeItem(hxDraftKey)}catch{}}
+
+// Réglages
+const hxSettings=document.createElement('div');hxSettings.className='card';hxSettings.id='hyroxSettings';
+hxSettings.innerHTML='<h2>HYROX</h2><label class="check"><input type="checkbox" id="hyroxEnabled"><span>Activer le mode HYROX</span></label><p class="hint">Ajoute un bloc HYROX dans Sport : chrono de course étape par étape, demi-simulations, historique et meilleurs temps.</p><label class="field">Ma catégorie<select id="hyroxDivision">'+Object.entries(HX_DIVISIONS).map(([k,v])=>'<option value="'+k+'">'+v.label+'</option>').join('')+'</select></label><p class="hint">La catégorie fixe les charges affichées à chaque station.</p>';
+sessionModeCard.after(hxSettings);
+const hxEnabledInput=$('#hyroxEnabled'),hxDivisionSelect=$('#hyroxDivision');
+hxEnabledInput.checked=hxPrefs.enabled;hxDivisionSelect.value=hxPrefs.division;
+hxEnabledInput.onchange=()=>{hxPrefs.enabled=hxEnabledInput.checked;saveHx();renderHyroxCard();notify(hxPrefs.enabled?'Mode HYROX activé : retrouve-le dans Sport':'Mode HYROX désactivé')};
+hxDivisionSelect.onchange=()=>{hxPrefs.division=hxDivisionSelect.value;saveHx();renderHyroxCard()};
+
+// Bloc dans Sport
+const hxCard=document.createElement('div');hxCard.className='card hyrox-card';hxCard.id='hyroxCard';hxCard.hidden=true;
+$('#workoutChoices').prepend(hxCard);
+function renderHyroxCard(){
+  hxCard.hidden=!hxPrefs.enabled;if(!hxPrefs.enabled)return;
+  const d=HX_DIVISIONS[hxPrefs.division],draft=hxLoadDraft();
+  const best=hxBest({format:'full',runDist:1000,division:hxPrefs.division});
+  const last=hxRaces().sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.createdAt||0)-(a.createdAt||0))[0];
+  hxCard.innerHTML='<div class="card-title"><h2>🏁 HYROX</h2><span class="pill">'+safe(d.label)+'</span></div>'+
+  (draft?'<div class="hx-resume"><div><strong>Course en cours</strong><small>'+safe(HX_FORMATS[draft.format].label)+' · étape '+Math.min(draft.marks.length+1,hxSteps(draft.format,draft.runDist).length)+'/'+hxSteps(draft.format,draft.runDist).length+'</small></div><button type="button" class="btn sm" data-hx="resume">Reprendre</button></div>':'')+
+  '<div class="summary-cells">'+infoCell('Meilleur temps',best?hxTime(best.hyrox.totalMs):'—',best?dayShort(best.date):'Course complète')+infoCell('Dernière course',last?hxTime(last.hyrox.totalMs):'—',last?dayShort(last.date):'')+'</div>'+
+  '<button type="button" class="btn full mt12" data-hx="start" data-format="full">▶ Course complète · 8 km + 8 stations</button>'+
+  '<div class="hx-half"><button type="button" class="btn outline" data-hx="start" data-format="half1">Demi 1 · stations 1–4</button><button type="button" class="btn outline" data-hx="start" data-format="half2">Demi 2 · stations 5–8</button></div>'+
+  '<div class="hx-dist"><span class="small muted">Course entre les stations</span><div class="chip-group">'+[1000,800,500].map(v=>'<button type="button" class="chip'+(hxPrefs.runDist===v?' active':'')+'" data-hx="dist" data-dist="'+v+'">'+(v===1000?'1 km':v+' m')+'</button>').join('')+'</div></div>'+
+  '<button type="button" class="btn outline full mt12" data-hx="manual">+ Saisir une course passée</button>'+
+  '<p class="hint mt12">Touche « Étape suivante » à la fin de chaque course et de chaque station : l’appli enregistre ton temps sur chaque étape.</p>';
+}
+hxCard.addEventListener('click',e=>{const b=e.target.closest('[data-hx]');if(!b)return;const a=b.dataset.hx;
+  if(a==='dist'){hxPrefs.runDist=Number(b.dataset.dist);saveHx();renderHyroxCard()}
+  else if(a==='start'){if(hxLoadDraft()&&!confirm('Une course HYROX est déjà en cours. L’abandonner pour en commencer une nouvelle ?'))return;hxRace=null;hxSaveDraft();hxOpen({format:b.dataset.format,runDist:hxPrefs.runDist,division:hxPrefs.division})}
+  else if(a==='resume'){const d=hxLoadDraft();if(d){hxRace=d;hxOpen(null)}}
+  else if(a==='manual')hxManual();
+});
+
+// Écran de course
+const hxScreen=document.createElement('dialog');hxScreen.id='hyroxRace';hxScreen.className='focus-screen hx-screen';hxScreen.setAttribute('aria-label','Course HYROX');document.body.append(hxScreen);
+let hxRace=null,hxSetup=null,hxTick=null,hxLock=null;
+const hxElapsed=()=>hxRace?((hxRace.pausedAt??Date.now())-hxRace.start-hxRace.pausedTotal):0;
+async function hxAwake(){try{if(hxScreen.open&&!hxLock&&'wakeLock' in navigator){hxLock=await navigator.wakeLock.request('screen');hxLock.addEventListener('release',()=>{hxLock=null})}}catch{}}
+function hxOpen(setup){hxSetup=setup;if(!hxScreen.open)hxScreen.showModal();hxRender();hxAwake();clearInterval(hxTick);hxTick=setInterval(hxUpdateClock,200)}
+hxScreen.addEventListener('close',()=>{clearInterval(hxTick);hxTick=null;hxLock?.release().catch(()=>{});hxLock=null;renderHyroxCard()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&hxScreen.open)hxAwake()});
+function hxStepInfo(s,div){if(s.run)return '<p class="hx-vol">'+safe(s.vol)+'</p><p class="hint">Garde une allure régulière : vise ton allure semi-marathon.</p>';return '<p class="hx-vol">'+safe(s.vol)+(s.load?' · <strong>'+safe(s.load(div))+'</strong>':'')+'</p><p class="hint">'+safe(s.std)+'</p>'}
+function hxRender(){
+  if(!hxRace){
+    const s=hxSetup,steps=hxSteps(s.format,s.runDist),div=HX_DIVISIONS[s.division];
+    hxScreen.innerHTML='<div class="fs-wrap"><div class="fs-top"><button type="button" class="btn outline sm" data-hxr="quit">✕ Fermer</button><span class="fs-progress">'+safe(div.label)+'</span><span class="fs-elapsed"></span></div><div class="fs-main"><h1 class="fs-title">'+safe(HX_FORMATS[s.format].label)+'</h1><p class="muted">'+steps.length+' étapes · course de '+s.runDist+' m entre les stations</p><ol class="hx-plan">'+steps.map(x=>'<li class="'+(x.run?'run':'')+'"><span>'+safe(x.name)+'</span><small>'+safe(x.vol)+(x.load?' · '+safe(x.load(div)):'')+'</small></li>').join('')+'</ol></div><div class="fs-foot"><button type="button" class="btn fs-big" data-hxr="go">▶ Départ</button></div></div>';
+    return;
+  }
+  const r=hxRace,steps=hxSteps(r.format,r.runDist),div=HX_DIVISIONS[r.division],i=r.marks.length,cur=steps[i],last=i===steps.length-1;
+  const best=hxBest(r),bestSplit=best?.hyrox.splits?.find(x=>x.k===cur.k)?.ms;
+  hxScreen.innerHTML='<div class="fs-wrap"><div class="fs-top"><button type="button" class="btn outline sm" data-hxr="abandon">✕ Abandonner</button><span class="fs-progress">Étape '+(i+1)+'/'+steps.length+'</span><span class="fs-elapsed" data-hx-total>'+hxTime(hxElapsed())+'</span></div>'+
+  '<div class="hx-bar" aria-hidden="true">'+steps.map((x,j)=>'<i class="'+(j<i?'done':j===i?'current':'')+(x.run?' run':'')+'"></i>').join('')+'</div>'+
+  '<div class="fs-main"><p class="hx-kind">'+(cur.run?'🏃 Course':'Station '+cur.num+'/8')+'</p><h1 class="fs-title">'+safe(cur.name)+'</h1>'+hxStepInfo(cur,div)+
+  '<div class="hx-clock'+(r.pausedAt?' paused':'')+'"><span>Étape</span><strong data-hx-step role="timer">'+hxTime(hxElapsed()-(r.marks.at(-1)||0),true)+'</strong>'+(bestSplit?'<small>Record sur cette étape : '+hxTime(bestSplit)+'</small>':'')+'</div>'+
+  '<div class="hx-total"><span>Temps total</span><strong data-hx-total>'+hxTime(hxElapsed())+'</strong></div>'+
+  (i?'<div class="hx-splits"><h2>Étapes terminées</h2>'+r.marks.map((m,j)=>'<div class="row small"><span>'+safe(steps[j].name)+'</span><strong>'+hxTime(m-(r.marks[j-1]||0))+'</strong></div>').reverse().join('')+'</div>':'')+
+  '</div><div class="fs-foot"><button type="button" class="btn fs-big" data-hxr="next">'+(last?'🏁 Terminer la course':'✓ Étape suivante')+'</button><div class="fs-tools fs-nav mt12"><button type="button" class="btn outline" data-hxr="undo" '+(i?'':'disabled')+'>↶ Annuler l’étape</button><button type="button" class="btn outline" data-hxr="pause">'+(r.pausedAt?'▶ Reprendre':'⏸ Pause')+'</button></div></div></div>';
+}
+function hxUpdateClock(){if(!hxRace||!hxScreen.open)return;const t=hxElapsed();hxScreen.querySelectorAll('[data-hx-total]').forEach(x=>x.textContent=hxTime(t));const s=hxScreen.querySelector('[data-hx-step]');if(s)s.textContent=hxTime(t-(hxRace.marks.at(-1)||0),true)}
+hxScreen.addEventListener('cancel',e=>{if(hxRace){e.preventDefault();hxScreen.close()}});
+hxScreen.addEventListener('click',e=>{const b=e.target.closest('[data-hxr]');if(!b)return;const a=b.dataset.hxr;
+  if(a==='quit'){hxScreen.close();return}
+  if(a==='go'){const s=hxSetup;hxRace={id:uuid(),format:s.format,runDist:s.runDist,division:s.division,date:today(),start:Date.now(),pausedTotal:0,pausedAt:null,marks:[]};hxSaveDraft();navigator.vibrate?.(60);hxRender();return}
+  if(!hxRace)return;
+  if(a==='abandon'){if(confirm('Abandonner la course ? Les temps ne seront pas enregistrés.')){hxRace=null;hxSaveDraft();hxScreen.close()}return}
+  if(a==='pause'){if(hxRace.pausedAt){hxRace.pausedTotal+=Date.now()-hxRace.pausedAt;hxRace.pausedAt=null}else hxRace.pausedAt=Date.now();hxSaveDraft();hxRender();return}
+  if(a==='undo'){if(hxRace.marks.length&&confirm('Annuler la fin de l’étape « '+hxSteps(hxRace.format,hxRace.runDist)[hxRace.marks.length-1].name+' » ? Son temps continuera de tourner.')){hxRace.marks.pop();hxSaveDraft();hxRender()}return}
+  if(a==='next'){
+    const now=hxElapsed(),prev=hxRace.marks.at(-1)||0;if(now-prev<1000)return;
+    if(hxRace.pausedAt){hxRace.pausedTotal+=Date.now()-hxRace.pausedAt;hxRace.pausedAt=null}
+    hxRace.marks.push(hxElapsed());navigator.vibrate?.(40);
+    const steps=hxSteps(hxRace.format,hxRace.runDist);
+    if(hxRace.marks.length>=steps.length){hxFinish();return}
+    hxSaveDraft();hxRender();window.scrollTo?.(0,0);hxScreen.scrollTop=0;
+  }
+});
+function hxRecord(r,splits,date,notes){const totalMs=splits.reduce((s,x)=>s+(Number.isFinite(x.ms)?x.ms:0),0);return {id:r.id||uuid(),date,type:hxTitle(r),kind:'hyrox',exercises:[],hyrox:{format:r.format,runDist:r.runDist,division:r.division,splits,totalMs:r.totalMs??totalMs},notes:notes||'',durationSeconds:Math.round((r.totalMs??totalMs)/1000),createdAt:Date.now()}}
+function hxFinish(){
+  const r=hxRace,steps=hxSteps(r.format,r.runDist),splits=steps.map((s,j)=>({k:s.k,name:s.name,ms:r.marks[j]-(r.marks[j-1]||0)}));
+  const record=hxRecord({...r,totalMs:r.marks.at(-1)},splits,r.date);
+  if(update(()=>{db.training.push(record)},'Course HYROX enregistrée ✓')){hxRace=null;hxSaveDraft();hxScreen.close();showHyroxReport(record)}
+}
+function showHyroxReport(t){
+  const h=t.hyrox,div=HX_DIVISIONS[h.division],{run,st}=hxTotals(h),best=hxBest(h,t.id),earlier=best&&(best.date<t.date||(best.date===t.date&&(best.createdAt||0)<(t.createdAt||0)));
+  const record=!best||h.totalMs<best.hyrox.totalMs,level=hxLevel(h),runs=(h.splits||[]).filter(s=>String(s.k).startsWith('run')&&Number.isFinite(s.ms));
+  const stations=(h.splits||[]).filter(s=>!String(s.k).startsWith('run')&&Number.isFinite(s.ms)).sort((a,b)=>b.ms-a.ms);
+  const pace=runs.length?run/(runs.length*h.runDist/1000):0;
+  let html='<div class="report-head"><p class="accent strong">✓ STING PERFORMANCE</p><h1>HYROX TERMINÉ</h1><h2>'+safe(HX_FORMATS[h.format]?.label||'Course')+'</h2><p class="muted">'+safe(dayName(t.date))+' · '+safe(div?.label||'')+'</p></div>';
+  html+='<div class="card"><div class="hx-final">'+hxTime(h.totalMs)+'</div>'+(record&&best?'<p class="accent strong center">🏆 Nouveau record : '+hxTime(best.hyrox.totalMs-h.totalMs)+' de mieux</p>':best?'<p class="muted center small">Record : '+hxTime(best.hyrox.totalMs)+' ('+safe(dayShort(best.date))+')</p>':'<p class="muted center small">Première course de ce type : c’est ta référence.</p>')+
+  '<div class="summary-cells">'+infoCell('Course',run?hxTime(run):'—',pace?hxTime(pace)+' /km':'')+infoCell('Stations',st?hxTime(st):'—')+(level?infoCell('Niveau',level,'repères Open'):'')+(stations[0]?infoCell('Station la plus longue',hxTime(stations[0].ms),stations[0].name):'')+'</div></div>';
+  if((h.splits||[]).some(s=>Number.isFinite(s.ms)))html+='<div class="card"><h2>Temps par étape</h2>'+h.splits.map(s=>{const b=best?.hyrox.splits?.find(x=>x.k===s.k)?.ms;const diff=Number.isFinite(s.ms)&&Number.isFinite(b)?s.ms-b:null;return '<div class="row hx-split'+(String(s.k).startsWith('run')?' run':'')+'"><span>'+safe(s.name)+'</span><span><strong>'+(Number.isFinite(s.ms)?hxTime(s.ms):'—')+'</strong>'+(diff!==null&&Math.abs(diff)>=1000?' <small class="'+(diff<0?'accent':'muted')+'">'+(diff<0?'−':'+')+hxTime(Math.abs(diff))+'</small>':'')+'</span></div>'}).join('')+(best?'<p class="hint">Écarts comparés à ton record sur ce format.</p>':'')+'</div>';
+  if(level)html+='<div class="card"><h2>Repères de niveau</h2><p class="hint">Ordres de grandeur pour une course complète en Open ('+(div.level==='w'?'femmes':'hommes')+') : Élite sous '+hxTime(HX_LEVELS[div.level][0][0]*60000)+', compétitif sous '+hxTime(HX_LEVELS[div.level][1][0]*60000)+', intermédiaire sous '+hxTime(HX_LEVELS[div.level][2][0]*60000)+'.</p></div>';
+  openReport(html);
+}
+
+// Saisie d'une course passée
+const hxManualDialog=document.createElement('dialog');hxManualDialog.className='focus-screen hx-screen';hxManualDialog.setAttribute('aria-label','Saisir une course HYROX');document.body.append(hxManualDialog);
+function hxManual(format='full'){
+  const runDist=hxPrefs.runDist,steps=hxSteps(format,runDist);
+  hxManualDialog.innerHTML='<form class="fs-wrap" data-hx-manual><div class="fs-top"><button type="button" class="btn outline sm" data-hxm="close">✕ Fermer</button><span class="fs-progress">Course passée</span><span></span></div><div class="fs-main"><h1 class="fs-title">Saisir une course</h1>'+
+  '<label class="field">Format<select name="format">'+Object.entries(HX_FORMATS).map(([k,v])=>'<option value="'+k+'"'+(k===format?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label>'+
+  '<label class="field">Date<input type="date" name="date" required value="'+today()+'" max="'+today()+'"></label>'+
+  '<label class="field">Temps total (h:mm:ss)<input name="total" inputmode="numeric" placeholder="1:28:45" autocomplete="off"></label>'+
+  '<p class="hint">Remplis le temps total, ou les temps de chaque étape (m:ss) : le total est alors calculé. Les temps par étape permettent de comparer tes stations.</p>'+
+  '<div class="hx-manual-grid">'+steps.map(s=>'<label class="field'+(s.run?' run':'')+'">'+safe(s.name)+'<input name="'+s.k+'" inputmode="numeric" placeholder="m:ss" autocomplete="off"></label>').join('')+'</div>'+
+  '<label class="field">Note facultative<textarea name="notes" rows="2" maxlength="900" placeholder="Lieu, sensations…"></textarea></label><p class="fs-error" data-hxm-error></p></div>'+
+  '<div class="fs-foot"><button type="submit" class="btn fs-big">✓ Enregistrer</button></div></form>';
+  hxManualDialog.dataset.format=format;
+  if(!hxManualDialog.open)hxManualDialog.showModal();
+}
+hxManualDialog.addEventListener('click',e=>{if(e.target.closest('[data-hxm="close"]'))hxManualDialog.close()});
+hxManualDialog.addEventListener('change',e=>{if(e.target.name==='format'){const f=hxManualDialog.querySelector('form');const keep={date:f.date.value,total:f.total.value,notes:f.notes.value};hxManual(e.target.value);const g=hxManualDialog.querySelector('form');g.date.value=keep.date;g.total.value=keep.total;g.notes.value=keep.notes}});
+hxManualDialog.addEventListener('submit',e=>{e.preventDefault();const f=e.target,err=f.querySelector('[data-hxm-error]'),format=f.format.value,runDist=hxPrefs.runDist,steps=hxSteps(format,runDist);
+  if(!validDate(f.date.value)||f.date.value>today()){err.textContent='Choisis une date valide.';return}
+  const splits=[];for(const s of steps){const v=hxParse(f[s.k].value);if(Number.isNaN(v)){err.textContent='Temps invalide pour « '+s.name+' » : écris par exemple 4:35.';return}splits.push({k:s.k,name:s.name,ms:v})}
+  let total=hxParse(f.total.value);if(Number.isNaN(total)){err.textContent='Temps total invalide : écris par exemple 1:28:45.';return}
+  const filled=splits.filter(s=>s.ms!==null);
+  if(total===null){if(filled.length<steps.length){err.textContent='Remplis le temps total, ou le temps de toutes les étapes.';return}total=filled.reduce((a,s)=>a+s.ms,0)}
+  if(total<5*60000||total>6*3600000){err.textContent='Le temps total semble incorrect (entre 5 min et 6 h).';return}
+  const r={format,runDist,division:hxPrefs.division,totalMs:total};
+  const record=hxRecord(r,splits.map(s=>({...s,ms:s.ms===null?null:s.ms})),f.date.value,f.notes.value.slice(0,900));
+  if(update(()=>{db.training.push(record)},'Course HYROX enregistrée ✓')){hxManualDialog.close();renderHyroxCard();showHyroxReport(record)}
+});
+renderHyroxCard();
+if(hxLoadDraft())renderHyroxCard();
 
 // Premier affichage.
 setFormInput($('#foodForm'),'date',view.foodDate);setFormInput($('#bodyForm'),'date',today());$('#calGoal').value=db.goals.cal||'';$('#proGoal').value=db.goals.pro||'';$('#remindersEnabled').checked=!!db.reminders.enabled;$('#creatineReminderTime').value=db.reminders.creatine||'20:00';$('#foodReminderTime').value=db.reminders.food||'21:00';renderTemplateChoices();render();document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});

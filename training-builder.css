@@ -220,3 +220,28 @@ dialog.tuto-screen::backdrop{background:#000}
 .reuse-item small{display:block;color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reuse-add{flex:none;font-size:12px;font-weight:850;color:var(--accent)}
 .copy-days{display:flex;gap:8px;margin:12px 0 4px}.copy-days .chip{min-height:40px}
+
+/* Mode HYROX */
+.hx-screen .fs-foot .fs-nav{margin-top:10px}
+.hx-half{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.hx-half .btn{min-height:46px;font-size:13px;padding:8px 6px}
+.hx-dist{margin-top:12px;display:grid;gap:6px}
+.hx-resume{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--accent-border);border-radius:14px;background:var(--accent-soft)}
+.hx-resume strong{display:block}.hx-resume small{color:var(--muted);font-size:12px}
+.hx-plan{list-style:none;counter-reset:hx;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.hx-plan li{counter-increment:hx;display:grid;grid-template-columns:28px 1fr;column-gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.hx-plan li::before{content:counter(hx);grid-row:span 2;align-self:center;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface2);font-size:12px;font-weight:850}
+.hx-plan li.run{background:transparent}.hx-plan li span{font-weight:750}.hx-plan li small{color:var(--muted);font-size:12px}
+.hx-bar{display:flex;gap:3px;margin:2px 0 8px}.hx-bar i{flex:1;height:6px;border-radius:3px;background:var(--surface2)}.hx-bar i.run{opacity:.6}.hx-bar i.done{background:var(--accent-border);opacity:1}.hx-bar i.current{background:var(--accent);opacity:1}
+.hx-kind{margin:0;color:var(--accent);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.hx-vol{margin:0;font-size:17px}.hx-vol strong{color:var(--accent)}
+.hx-clock{display:grid;justify-items:center;gap:2px;padding:18px 12px;border-radius:20px;background:var(--surface);border:1px solid var(--accent-border)}
+.hx-clock span,.hx-total span{font-size:12px;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.06em}
+.hx-clock strong{font-size:clamp(48px,16vw,76px);line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums;color:var(--accent)}
+.hx-clock small{color:var(--muted);font-size:12px}.hx-clock.paused strong{color:var(--muted)}
+.hx-total{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--border)}
+.hx-total strong{font-size:26px;font-variant-numeric:tabular-nums}
+.hx-splits h2{font-size:14px;margin:6px 0}.hx-splits .row{padding:6px 0;border-bottom:1px solid var(--border)}.hx-splits strong{font-variant-numeric:tabular-nums}
+.hx-final{font-size:clamp(44px,14vw,64px);font-weight:850;text-align:center;font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.1}
+.hx-split{padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}.hx-split.run span:first-child{color:var(--muted)}.hx-split strong{font-variant-numeric:tabular-nums}
+.hx-manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.hx-manual-grid .field.run{color:var(--muted)}
+.center{text-align:center}
