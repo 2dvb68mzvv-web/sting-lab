@@ -1571,7 +1571,7 @@ $('#labSettings').append(weeklySettings);
 function syncWeeklySettings(){const c=weeklyConfig();$('#weeklyAuto').checked=c.enabled;$('#weeklyTime').value=c.time;}
 weeklySettings.addEventListener('change',()=>{update(()=>{db.weeklyConfig={enabled:$('#weeklyAuto').checked,time:$('#weeklyTime').value||'21:00'}});});
 function tutorialPending(){try{return localStorage.getItem('sting_lab_tutorial_seen_v1')!=='1'}catch{return false}}
-function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open]')||tutorialPending()||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
+function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open],.focus-screen[open]')||tutorialPending()||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
 syncWeeklySettings();setTimeout(checkWeekly,500);setInterval(checkWeekly,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncWeeklySettings();checkWeekly()}});
 
 const builder=trainingBuilder({get db(){return db},safe,uuid,groups:EX_MUSCLE,templateById,labels:exerciseLabels,update,notify,openDialog});
@@ -1768,22 +1768,28 @@ const HX_STATIONS=[
   {k:'lunge',name:'Sandbag Lunges',vol:'100 m',load:d=>d.bag+' kg',std:'Sac sur les deux épaules, genou arrière au sol, fentes alternées.'},
   {k:'wb',name:'Wall Balls',vol:'100 répétitions',load:d=>d.ball+' kg · cible '+d.target,std:'Squat sous la parallèle, la balle touche la cible.'}
 ];
-const HX_FORMATS={full:{label:'Course complète',from:0,to:8},half1:{label:'Demi-simulation 1 (stations 1 à 4)',from:0,to:4},half2:{label:'Demi-simulation 2 (stations 5 à 8)',from:4,to:8}};
+const HX_FORMATS={full:{label:'Course complète',from:0,to:8},half1:{label:'Demi-simulation 1 (stations 1 à 4)',from:0,to:4},half2:{label:'Demi-simulation 2 (stations 5 à 8)',from:4,to:8},custom:{label:'Stations au choix'}};
 const HX_LEVELS={m:[[65,'Élite'],[80,'Compétitif'],[105,'Intermédiaire'],[Infinity,'Débutant']],w:[[70,'Élite'],[85,'Compétitif'],[110,'Intermédiaire'],[Infinity,'Débutant']]};
 const hxDraftKey='sting_lab_hyrox_race_v1';
 let hxPrefs={enabled:false,division:'open-m',runDist:1000};
-try{const s=labPreferences.hyrox;if(s&&typeof s==='object'){hxPrefs.enabled=s.enabled===true;if(HX_DIVISIONS[s.division])hxPrefs.division=s.division;if([1000,800,500].includes(s.runDist))hxPrefs.runDist=s.runDist}}catch{}
+try{const s=labPreferences.hyrox;if(s&&typeof s==='object'){hxPrefs.enabled=s.enabled===true;if(HX_DIVISIONS[s.division])hxPrefs.division=s.division;if([1000,800,500].includes(s.runDist))hxPrefs.runDist=s.runDist;hxPrefs.custom=hxCustomClean(s.custom)}}catch{}
+if(!hxPrefs.custom)hxPrefs.custom=hxCustomClean({stations:['wb'],run:true,rounds:1});
 labPreferences.hyrox=hxPrefs;
 function saveHx(){labPreferences.hyrox=hxPrefs;saveLabPreferences()}
-function hxSteps(format,runDist){const f=HX_FORMATS[format]||HX_FORMATS.full,out=[];for(let i=f.from;i<f.to;i++){out.push({k:'run'+(i+1),name:'Course '+(i+1),vol:runDist>=1000?'1 km':runDist+' m',run:true});out.push({...HX_STATIONS[i],num:i+1})}return out}
+function hxCustomClean(c){const ok=new Set(HX_STATIONS.map(x=>x.k));const st=Array.isArray(c?.stations)?c.stations.filter(k=>ok.has(k)).slice(0,16):[];return {stations:st,run:c?.run!==false,rounds:Math.min(5,Math.max(1,Math.round(Number(c?.rounds)||1)))}}
+function hxSeq(c){c=hxCustomClean(c);return c.stations.join('-')+'|'+(c.run?'r':'n')+'|'+c.rounds}
+function hxSteps(format,runDist,custom){if(format==='custom'){const c=hxCustomClean(custom),out=[];let n=0,idx=0;for(let r=1;r<=c.rounds;r++)for(const k of c.stations){const st=HX_STATIONS.find(x=>x.k===k);if(c.run){n++;out.push({k:'run'+n,s:'run',name:'Course '+n,vol:runDist>=1000?'1 km':runDist+' m',run:true})}idx++;out.push({...st,k:k+'@'+idx,s:k,name:st.name+(c.rounds>1?' · tour '+r:'')})}return out}
+  const f=HX_FORMATS[format]||HX_FORMATS.full,out=[];for(let i=f.from;i<f.to;i++){out.push({k:'run'+(i+1),name:'Course '+(i+1),vol:runDist>=1000?'1 km':runDist+' m',run:true});out.push({...HX_STATIONS[i],num:i+1})}return out}
 function hxTime(ms,tenths=false){ms=Math.max(0,Math.round(ms||0));const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60,p=v=>String(v).padStart(2,'0');return (h?h+':'+p(m):String(m))+':'+p(s)+(tenths?','+Math.floor(ms%1000/100):'')}
 function hxParse(v){v=String(v||'').trim().replace(/[hH.,]/g,':');if(!v)return null;if(!/^\d{1,3}(:\d{1,2}){0,2}$/.test(v))return NaN;const parts=v.split(':').map(Number);if(parts.slice(1).some(x=>x>59))return NaN;let s=0;for(const x of parts)s=s*60+x;if(parts.length===1)s*=60;return s*1000}
 const hxRaces=()=>db.training.filter(t=>t.kind==='hyrox'&&t.hyrox&&Number.isFinite(t.hyrox.totalMs));
-const hxSame=(a,b)=>a.hyrox.format===b.format&&a.hyrox.runDist===b.runDist&&a.hyrox.division===b.division;
+const hxSame=(a,b)=>a.hyrox.format===b.format&&a.hyrox.runDist===b.runDist&&a.hyrox.division===b.division&&(b.format!=='custom'||a.hyrox.seq===(b.seq||hxSeq(b.custom)));
+const hxBase=x=>x.s||(String(x.k).startsWith('run')?'run':String(x.k).split('@')[0]);
+function hxStationBest(base,runDist,division,excludeId){let best=null;for(const t of hxRaces()){if(t.id===excludeId)continue;const h=t.hyrox;if(base==='run'?h.runDist!==runDist:h.division!==division)continue;for(const x of h.splits||[])if(hxBase(x)===base&&Number.isFinite(x.ms)&&x.ms>0&&(best===null||x.ms<best))best=x.ms}return best}
 function hxBest(key,excludeId){return hxRaces().filter(t=>t.id!==excludeId&&hxSame(t,key)).sort((a,b)=>a.hyrox.totalMs-b.hyrox.totalMs)[0]||null}
 function hxLevel(h){const d=HX_DIVISIONS[h.division];if(h.format!=='full'||h.runDist!==1000||!d?.level)return null;const min=h.totalMs/60000;return HX_LEVELS[d.level].find(([lim])=>min<lim)[1]}
 function hxTotals(h){let run=0,st=0;for(const s of h.splits||[]){if(!Number.isFinite(s.ms))continue;if(String(s.k).startsWith('run'))run+=s.ms;else st+=s.ms}return {run,st}}
-function hxTitle(h){return 'HYROX · '+(HX_FORMATS[h.format]?.label||'Course')}
+function hxTitle(h){if(h.format==='custom'){const c=hxCustomClean(h.custom),names=c.stations.map(k=>HX_STATIONS.find(x=>x.k===k).name);return 'HYROX · '+(names.length<=3?names.join(' + '):names.length+' stations')+(c.rounds>1?' × '+c.rounds:'')}return 'HYROX · '+(HX_FORMATS[h.format]?.label||'Course')}
 function hxLoadDraft(){try{const d=JSON.parse(localStorage.getItem(hxDraftKey)||'null');return d&&HX_FORMATS[d.format]&&Array.isArray(d.marks)&&Number.isFinite(d.start)?d:null}catch{return null}}
 function hxSaveDraft(){try{if(hxRace)localStorage.setItem(hxDraftKey,JSON.stringify(hxRace));else localStorage.removeItem(hxDraftKey)}catch{}}
 
@@ -1805,17 +1811,18 @@ function renderHyroxCard(){
   const best=hxBest({format:'full',runDist:1000,division:hxPrefs.division});
   const last=hxRaces().sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.createdAt||0)-(a.createdAt||0))[0];
   hxCard.innerHTML='<div class="card-title"><h2>🏁 HYROX</h2><span class="pill">'+safe(d.label)+'</span></div>'+
-  (draft?'<div class="hx-resume"><div><strong>Course en cours</strong><small>'+safe(HX_FORMATS[draft.format].label)+' · étape '+Math.min(draft.marks.length+1,hxSteps(draft.format,draft.runDist).length)+'/'+hxSteps(draft.format,draft.runDist).length+'</small></div><button type="button" class="btn sm" data-hx="resume">Reprendre</button></div>':'')+
+  (draft?'<div class="hx-resume"><div><strong>Course en cours</strong><small>'+safe(HX_FORMATS[draft.format].label)+' · étape '+Math.min(draft.marks.length+1,hxSteps(draft.format,draft.runDist,draft.custom).length)+'/'+hxSteps(draft.format,draft.runDist,draft.custom).length+'</small></div><button type="button" class="btn sm" data-hx="resume">Reprendre</button></div>':'')+
   '<div class="summary-cells">'+infoCell('Meilleur temps',best?hxTime(best.hyrox.totalMs):'—',best?dayShort(best.date):'Course complète')+infoCell('Dernière course',last?hxTime(last.hyrox.totalMs):'—',last?dayShort(last.date):'')+'</div>'+
   '<button type="button" class="btn full mt12" data-hx="start" data-format="full">▶ Course complète · 8 km + 8 stations</button>'+
   '<div class="hx-half"><button type="button" class="btn outline" data-hx="start" data-format="half1">Demi 1 · stations 1–4</button><button type="button" class="btn outline" data-hx="start" data-format="half2">Demi 2 · stations 5–8</button></div>'+
+  '<button type="button" class="btn outline full mt12" data-hx="start" data-format="custom">⚙ Stations au choix</button>'+
   '<div class="hx-dist"><span class="small muted">Course entre les stations</span><div class="chip-group">'+[1000,800,500].map(v=>'<button type="button" class="chip'+(hxPrefs.runDist===v?' active':'')+'" data-hx="dist" data-dist="'+v+'">'+(v===1000?'1 km':v+' m')+'</button>').join('')+'</div></div>'+
   '<button type="button" class="btn outline full mt12" data-hx="manual">+ Saisir une course passée</button>'+
   '<p class="hint mt12">Touche « Étape suivante » à la fin de chaque course et de chaque station : l’appli enregistre ton temps sur chaque étape.</p>';
 }
 hxCard.addEventListener('click',e=>{const b=e.target.closest('[data-hx]');if(!b)return;const a=b.dataset.hx;
   if(a==='dist'){hxPrefs.runDist=Number(b.dataset.dist);saveHx();renderHyroxCard()}
-  else if(a==='start'){if(hxLoadDraft()&&!confirm('Une course HYROX est déjà en cours. L’abandonner pour en commencer une nouvelle ?'))return;hxRace=null;hxSaveDraft();hxOpen({format:b.dataset.format,runDist:hxPrefs.runDist,division:hxPrefs.division})}
+  else if(a==='start'){if(hxLoadDraft()&&!confirm('Une course HYROX est déjà en cours. L’abandonner pour en commencer une nouvelle ?'))return;hxRace=null;hxSaveDraft();hxOpen({format:b.dataset.format,runDist:hxPrefs.runDist,division:hxPrefs.division,custom:hxPrefs.custom})}
   else if(a==='resume'){const d=hxLoadDraft();if(d){hxRace=d;hxOpen(null)}}
   else if(a==='manual')hxManual();
 });
@@ -1831,41 +1838,63 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function hxStepInfo(s,div){if(s.run)return '<p class="hx-vol">'+safe(s.vol)+'</p><p class="hint">Garde une allure régulière : vise ton allure semi-marathon.</p>';return '<p class="hx-vol">'+safe(s.vol)+(s.load?' · <strong>'+safe(s.load(div))+'</strong>':'')+'</p><p class="hint">'+safe(s.std)+'</p>'}
 function hxRender(){
   if(!hxRace){
-    const s=hxSetup,steps=hxSteps(s.format,s.runDist),div=HX_DIVISIONS[s.division];
+    if(hxSetup.format==='custom'){hxRenderBuilder();return}
+    const s=hxSetup,steps=hxSteps(s.format,s.runDist,s.custom),div=HX_DIVISIONS[s.division];
     hxScreen.innerHTML='<div class="fs-wrap"><div class="fs-top"><button type="button" class="btn outline sm" data-hxr="quit">✕ Fermer</button><span class="fs-progress">'+safe(div.label)+'</span><span class="fs-elapsed"></span></div><div class="fs-main"><h1 class="fs-title">'+safe(HX_FORMATS[s.format].label)+'</h1><p class="muted">'+steps.length+' étapes · course de '+s.runDist+' m entre les stations</p><ol class="hx-plan">'+steps.map(x=>'<li class="'+(x.run?'run':'')+'"><span>'+safe(x.name)+'</span><small>'+safe(x.vol)+(x.load?' · '+safe(x.load(div)):'')+'</small></li>').join('')+'</ol></div><div class="fs-foot"><button type="button" class="btn fs-big" data-hxr="go">▶ Départ</button></div></div>';
     return;
   }
-  const r=hxRace,steps=hxSteps(r.format,r.runDist),div=HX_DIVISIONS[r.division],i=r.marks.length,cur=steps[i],last=i===steps.length-1;
-  const best=hxBest(r),bestSplit=best?.hyrox.splits?.find(x=>x.k===cur.k)?.ms;
+  const r=hxRace,steps=hxSteps(r.format,r.runDist,r.custom),div=HX_DIVISIONS[r.division],i=r.marks.length,cur=steps[i],last=i===steps.length-1;
+  const bestSplit=hxStationBest(hxBase(cur),r.runDist,r.division);
   hxScreen.innerHTML='<div class="fs-wrap"><div class="fs-top"><button type="button" class="btn outline sm" data-hxr="abandon">✕ Abandonner</button><span class="fs-progress">Étape '+(i+1)+'/'+steps.length+'</span><span class="fs-elapsed" data-hx-total>'+hxTime(hxElapsed())+'</span></div>'+
   '<div class="hx-bar" aria-hidden="true">'+steps.map((x,j)=>'<i class="'+(j<i?'done':j===i?'current':'')+(x.run?' run':'')+'"></i>').join('')+'</div>'+
-  '<div class="fs-main"><p class="hx-kind">'+(cur.run?'🏃 Course':'Station '+cur.num+'/8')+'</p><h1 class="fs-title">'+safe(cur.name)+'</h1>'+hxStepInfo(cur,div)+
-  '<div class="hx-clock'+(r.pausedAt?' paused':'')+'"><span>Étape</span><strong data-hx-step role="timer">'+hxTime(hxElapsed()-(r.marks.at(-1)||0),true)+'</strong>'+(bestSplit?'<small>Record sur cette étape : '+hxTime(bestSplit)+'</small>':'')+'</div>'+
+  '<div class="fs-main"><p class="hx-kind">'+(cur.run?'🏃 Course':cur.num?'Station '+cur.num+'/8':'Station')+'</p><h1 class="fs-title">'+safe(cur.name)+'</h1>'+hxStepInfo(cur,div)+
+  '<div class="hx-clock'+(r.pausedAt?' paused':'')+'"><span>Étape</span><strong data-hx-step role="timer">'+hxTime(hxElapsed()-(r.marks.at(-1)||0),true)+'</strong>'+(bestSplit?'<small>'+(cur.run?'Meilleur temps sur '+safe(cur.vol):'Record sur cette station')+' : '+hxTime(bestSplit)+'</small>':'')+'</div>'+
   '<div class="hx-total"><span>Temps total</span><strong data-hx-total>'+hxTime(hxElapsed())+'</strong></div>'+
   (i?'<div class="hx-splits"><h2>Étapes terminées</h2>'+r.marks.map((m,j)=>'<div class="row small"><span>'+safe(steps[j].name)+'</span><strong>'+hxTime(m-(r.marks[j-1]||0))+'</strong></div>').reverse().join('')+'</div>':'')+
   '</div><div class="fs-foot"><button type="button" class="btn fs-big" data-hxr="next">'+(last?'🏁 Terminer la course':'✓ Étape suivante')+'</button><div class="fs-tools fs-nav mt12"><button type="button" class="btn outline" data-hxr="undo" '+(i?'':'disabled')+'>↶ Annuler l’étape</button><button type="button" class="btn outline" data-hxr="pause">'+(r.pausedAt?'▶ Reprendre':'⏸ Pause')+'</button></div></div></div>';
 }
+function hxRenderBuilder(){
+  const s=hxSetup,c=hxCustomClean(s.custom),div=HX_DIVISIONS[s.division],steps=hxSteps('custom',s.runDist,c);
+  hxScreen.innerHTML='<div class="fs-wrap"><div class="fs-top"><button type="button" class="btn outline sm" data-hxr="quit">✕ Fermer</button><span class="fs-progress">'+safe(div.label)+'</span><span class="fs-elapsed"></span></div><div class="fs-main"><h1 class="fs-title">Stations au choix</h1><p class="muted">Touche une station pour l’ajouter à ton circuit. Tu peux en mettre plusieurs fois la même.</p>'+
+  '<div class="hx-pick">'+HX_STATIONS.map((x,i)=>'<button type="button" class="btn outline" data-hxc="add" data-k="'+x.k+'"><small>'+(i+1)+'</small>'+safe(x.name)+'</button>').join('')+'</div>'+
+  '<h2 class="hx-sub">Ton circuit</h2>'+(c.stations.length?'<ol class="hx-circuit">'+c.stations.map((k,i)=>{const x=HX_STATIONS.find(y=>y.k===k);return '<li><i class="hx-n">'+(i+1)+'</i><span><strong>'+safe(x.name)+'</strong><small>'+safe(x.vol)+(x.load?' · '+safe(x.load(div)):'')+'</small></span><span class="hx-li-tools"><button type="button" class="btn outline sm" data-hxc="up" data-i="'+i+'" aria-label="Monter" '+(i?'':'disabled')+'>↑</button><button type="button" class="btn outline sm" data-hxc="down" data-i="'+i+'" aria-label="Descendre" '+(i<c.stations.length-1?'':'disabled')+'>↓</button><button type="button" class="btn secondary sm" data-hxc="del" data-i="'+i+'" aria-label="Retirer">×</button></span></li>'}).join('')+'</ol>':'<div class="empty">Aucune station pour l’instant.</div>')+
+  '<label class="check mt12"><input type="checkbox" data-hxc="run" '+(c.run?'checked':'')+'><span>Une course avant chaque station</span></label>'+
+  (c.run?'<div class="chip-group">'+[1000,800,500].map(v=>'<button type="button" class="chip'+(s.runDist===v?' active':'')+'" data-hxc="dist" data-dist="'+v+'">'+(v===1000?'1 km':v+' m')+'</button>').join('')+'</div>':'')+
+  '<div class="hx-rounds"><span>Nombre de tours</span><span class="hx-li-tools"><button type="button" class="btn outline sm" data-hxc="less" aria-label="Un tour de moins" '+(c.rounds>1?'':'disabled')+'>−</button><strong>'+c.rounds+'</strong><button type="button" class="btn outline sm" data-hxc="more" aria-label="Un tour de plus" '+(c.rounds<5?'':'disabled')+'>+</button></span></div>'+
+  '</div><div class="fs-foot"><p class="small muted center" style="margin:0 0 8px">'+(steps.length?steps.length+' étape'+(steps.length>1?'s':''):'Ajoute au moins une station')+'</p><button type="button" class="btn fs-big" data-hxr="go" '+(c.stations.length?'':'disabled')+'>▶ Départ</button></div></div>';
+}
+hxScreen.addEventListener('click',e=>{const b=e.target.closest('[data-hxc]');if(!b||hxRace||hxSetup?.format!=='custom')return;const c=hxCustomClean(hxSetup.custom),a=b.dataset.hxc,i=Number(b.dataset.i);
+  if(a==='add'){if(c.stations.length<16)c.stations.push(b.dataset.k)}
+  else if(a==='del')c.stations.splice(i,1);
+  else if(a==='up'&&i>0)[c.stations[i-1],c.stations[i]]=[c.stations[i],c.stations[i-1]];
+  else if(a==='down'&&i<c.stations.length-1)[c.stations[i+1],c.stations[i]]=[c.stations[i],c.stations[i+1]];
+  else if(a==='run')c.run=b.checked;
+  else if(a==='dist'){hxSetup.runDist=Number(b.dataset.dist);hxPrefs.runDist=hxSetup.runDist}
+  else if(a==='less')c.rounds--;else if(a==='more')c.rounds++;
+  else return;
+  hxSetup.custom=hxCustomClean(c);hxPrefs.custom=hxSetup.custom;saveHx();const y=hxScreen.scrollTop;hxRender();hxScreen.scrollTop=y;
+});
 function hxUpdateClock(){if(!hxRace||!hxScreen.open)return;const t=hxElapsed();hxScreen.querySelectorAll('[data-hx-total]').forEach(x=>x.textContent=hxTime(t));const s=hxScreen.querySelector('[data-hx-step]');if(s)s.textContent=hxTime(t-(hxRace.marks.at(-1)||0),true)}
 hxScreen.addEventListener('cancel',e=>{if(hxRace){e.preventDefault();hxScreen.close()}});
 hxScreen.addEventListener('click',e=>{const b=e.target.closest('[data-hxr]');if(!b)return;const a=b.dataset.hxr;
   if(a==='quit'){hxScreen.close();return}
-  if(a==='go'){const s=hxSetup;hxRace={id:uuid(),format:s.format,runDist:s.runDist,division:s.division,date:today(),start:Date.now(),pausedTotal:0,pausedAt:null,marks:[]};hxSaveDraft();navigator.vibrate?.(60);hxRender();return}
+  if(a==='go'){const s=hxSetup;if(s.format==='custom'&&!hxCustomClean(s.custom).stations.length)return;hxRace={id:uuid(),format:s.format,runDist:s.runDist,division:s.division,custom:s.format==='custom'?hxCustomClean(s.custom):undefined,date:today(),start:Date.now(),pausedTotal:0,pausedAt:null,marks:[]};hxSaveDraft();navigator.vibrate?.(60);hxRender();return}
   if(!hxRace)return;
   if(a==='abandon'){if(confirm('Abandonner la course ? Les temps ne seront pas enregistrés.')){hxRace=null;hxSaveDraft();hxScreen.close()}return}
   if(a==='pause'){if(hxRace.pausedAt){hxRace.pausedTotal+=Date.now()-hxRace.pausedAt;hxRace.pausedAt=null}else hxRace.pausedAt=Date.now();hxSaveDraft();hxRender();return}
-  if(a==='undo'){if(hxRace.marks.length&&confirm('Annuler la fin de l’étape « '+hxSteps(hxRace.format,hxRace.runDist)[hxRace.marks.length-1].name+' » ? Son temps continuera de tourner.')){hxRace.marks.pop();hxSaveDraft();hxRender()}return}
+  if(a==='undo'){if(hxRace.marks.length&&confirm('Annuler la fin de l’étape « '+hxSteps(hxRace.format,hxRace.runDist,hxRace.custom)[hxRace.marks.length-1].name+' » ? Son temps continuera de tourner.')){hxRace.marks.pop();hxSaveDraft();hxRender()}return}
   if(a==='next'){
     const now=hxElapsed(),prev=hxRace.marks.at(-1)||0;if(now-prev<1000)return;
     if(hxRace.pausedAt){hxRace.pausedTotal+=Date.now()-hxRace.pausedAt;hxRace.pausedAt=null}
     hxRace.marks.push(hxElapsed());navigator.vibrate?.(40);
-    const steps=hxSteps(hxRace.format,hxRace.runDist);
+    const steps=hxSteps(hxRace.format,hxRace.runDist,hxRace.custom);
     if(hxRace.marks.length>=steps.length){hxFinish();return}
     hxSaveDraft();hxRender();window.scrollTo?.(0,0);hxScreen.scrollTop=0;
   }
 });
-function hxRecord(r,splits,date,notes){const totalMs=splits.reduce((s,x)=>s+(Number.isFinite(x.ms)?x.ms:0),0);return {id:r.id||uuid(),date,type:hxTitle(r),kind:'hyrox',exercises:[],hyrox:{format:r.format,runDist:r.runDist,division:r.division,splits,totalMs:r.totalMs??totalMs},notes:notes||'',durationSeconds:Math.round((r.totalMs??totalMs)/1000),createdAt:Date.now()}}
+function hxRecord(r,splits,date,notes){const totalMs=splits.reduce((s,x)=>s+(Number.isFinite(x.ms)?x.ms:0),0);return {id:r.id||uuid(),date,type:hxTitle(r),kind:'hyrox',exercises:[],hyrox:{format:r.format,runDist:r.runDist,division:r.division,...(r.format==='custom'?{custom:hxCustomClean(r.custom),seq:hxSeq(r.custom)}:{}),splits,totalMs:r.totalMs??totalMs},notes:notes||'',durationSeconds:Math.round((r.totalMs??totalMs)/1000),createdAt:Date.now()}}
 function hxFinish(){
-  const r=hxRace,steps=hxSteps(r.format,r.runDist),splits=steps.map((s,j)=>({k:s.k,name:s.name,ms:r.marks[j]-(r.marks[j-1]||0)}));
+  const r=hxRace,steps=hxSteps(r.format,r.runDist,r.custom),splits=steps.map((s,j)=>({k:s.k,s:hxBase(s),name:s.name,ms:r.marks[j]-(r.marks[j-1]||0)}));
   const record=hxRecord({...r,totalMs:r.marks.at(-1)},splits,r.date);
   if(update(()=>{db.training.push(record)},'Course HYROX enregistrée ✓')){hxRace=null;hxSaveDraft();hxScreen.close();showHyroxReport(record)}
 }
@@ -1875,9 +1904,9 @@ function showHyroxReport(t){
   const stations=(h.splits||[]).filter(s=>!String(s.k).startsWith('run')&&Number.isFinite(s.ms)).sort((a,b)=>b.ms-a.ms);
   const pace=runs.length?run/(runs.length*h.runDist/1000):0;
   let html='<div class="report-head"><p class="accent strong">✓ STING PERFORMANCE</p><h1>HYROX TERMINÉ</h1><h2>'+safe(HX_FORMATS[h.format]?.label||'Course')+'</h2><p class="muted">'+safe(dayName(t.date))+' · '+safe(div?.label||'')+'</p></div>';
-  html+='<div class="card"><div class="hx-final">'+hxTime(h.totalMs)+'</div>'+(record&&best?'<p class="accent strong center">🏆 Nouveau record : '+hxTime(best.hyrox.totalMs-h.totalMs)+' de mieux</p>':best?'<p class="muted center small">Record : '+hxTime(best.hyrox.totalMs)+' ('+safe(dayShort(best.date))+')</p>':'<p class="muted center small">Première course de ce type : c’est ta référence.</p>')+
+  html+='<div class="card"><div class="hx-final">'+hxTime(h.totalMs)+'</div>'+(record&&best?'<p class="accent strong center">🏆 Nouveau record : '+hxTime(best.hyrox.totalMs-h.totalMs)+' de mieux</p>':best?'<p class="muted center small">Record : '+hxTime(best.hyrox.totalMs)+' ('+safe(dayShort(best.date))+')</p>':'<p class="muted center small">Premier circuit de ce type : c’est ta référence.</p>')+(()=>{if(h.format!=='custom')return '';const n=(h.splits||[]).filter(x=>{if(!Number.isFinite(x.ms))return false;const b=hxStationBest(hxBase(x),h.runDist,h.division,t.id);return b!==null&&x.ms<b}).length;return n?'<p class="accent strong center">🏆 '+n+(n>1?' records de station battus':' record de station battu')+'</p>':''})()+
   '<div class="summary-cells">'+infoCell('Course',run?hxTime(run):'—',pace?hxTime(pace)+' /km':'')+infoCell('Stations',st?hxTime(st):'—')+(level?infoCell('Niveau',level,'repères Open'):'')+(stations[0]?infoCell('Station la plus longue',hxTime(stations[0].ms),stations[0].name):'')+'</div></div>';
-  if((h.splits||[]).some(s=>Number.isFinite(s.ms)))html+='<div class="card"><h2>Temps par étape</h2>'+h.splits.map(s=>{const b=best?.hyrox.splits?.find(x=>x.k===s.k)?.ms;const diff=Number.isFinite(s.ms)&&Number.isFinite(b)?s.ms-b:null;return '<div class="row hx-split'+(String(s.k).startsWith('run')?' run':'')+'"><span>'+safe(s.name)+'</span><span><strong>'+(Number.isFinite(s.ms)?hxTime(s.ms):'—')+'</strong>'+(diff!==null&&Math.abs(diff)>=1000?' <small class="'+(diff<0?'accent':'muted')+'">'+(diff<0?'−':'+')+hxTime(Math.abs(diff))+'</small>':'')+'</span></div>'}).join('')+(best?'<p class="hint">Écarts comparés à ton record sur ce format.</p>':'')+'</div>';
+  if((h.splits||[]).some(s=>Number.isFinite(s.ms)))html+='<div class="card"><h2>Temps par étape</h2>'+h.splits.map(s=>{const b=h.format==='custom'?hxStationBest(hxBase(s),h.runDist,h.division,t.id):best?.hyrox.splits?.find(x=>x.k===s.k)?.ms;const diff=Number.isFinite(s.ms)&&Number.isFinite(b)?s.ms-b:null;return '<div class="row hx-split'+(String(s.k).startsWith('run')?' run':'')+'"><span>'+safe(s.name)+'</span><span><strong>'+(Number.isFinite(s.ms)?hxTime(s.ms):'—')+'</strong>'+(diff!==null&&Math.abs(diff)>=1000?' <small class="'+(diff<0?'accent':'muted')+'">'+(diff<0?'−':'+')+hxTime(Math.abs(diff))+'</small>':'')+'</span></div>'}).join('')+(h.format==='custom'?'<p class="hint">Écarts comparés à ton record sur chaque station (et sur chaque distance de course).</p>':best?'<p class="hint">Écarts comparés à ton record sur ce format.</p>':'')+'</div>';
   if(level)html+='<div class="card"><h2>Repères de niveau</h2><p class="hint">Ordres de grandeur pour une course complète en Open ('+(div.level==='w'?'femmes':'hommes')+') : Élite sous '+hxTime(HX_LEVELS[div.level][0][0]*60000)+', compétitif sous '+hxTime(HX_LEVELS[div.level][1][0]*60000)+', intermédiaire sous '+hxTime(HX_LEVELS[div.level][2][0]*60000)+'.</p></div>';
   openReport(html);
 }
@@ -1887,7 +1916,7 @@ const hxManualDialog=document.createElement('dialog');hxManualDialog.className='
 function hxManual(format='full'){
   const runDist=hxPrefs.runDist,steps=hxSteps(format,runDist);
   hxManualDialog.innerHTML='<form class="fs-wrap" data-hx-manual><div class="fs-top"><button type="button" class="btn outline sm" data-hxm="close">✕ Fermer</button><span class="fs-progress">Course passée</span><span></span></div><div class="fs-main"><h1 class="fs-title">Saisir une course</h1>'+
-  '<label class="field">Format<select name="format">'+Object.entries(HX_FORMATS).map(([k,v])=>'<option value="'+k+'"'+(k===format?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label>'+
+  '<label class="field">Format<select name="format">'+Object.entries(HX_FORMATS).filter(([k])=>k!=='custom').map(([k,v])=>'<option value="'+k+'"'+(k===format?' selected':'')+'>'+v.label+'</option>').join('')+'</select></label>'+
   '<label class="field">Date<input type="date" name="date" required value="'+today()+'" max="'+today()+'"></label>'+
   '<label class="field">Temps total (h:mm:ss)<input name="total" inputmode="numeric" placeholder="1:28:45" autocomplete="off"></label>'+
   '<p class="hint">Remplis le temps total, ou les temps de chaque étape (m:ss) : le total est alors calculé. Les temps par étape permettent de comparer tes stations.</p>'+

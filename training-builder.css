@@ -245,3 +245,13 @@ dialog.tuto-screen::backdrop{background:#000}
 .hx-split{padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}.hx-split.run span:first-child{color:var(--muted)}.hx-split strong{font-variant-numeric:tabular-nums}
 .hx-manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.hx-manual-grid .field.run{color:var(--muted)}
 .center{text-align:center}
+.hx-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hx-pick .btn{min-height:50px;justify-content:flex-start;text-align:left;gap:8px;font-size:14px;padding:8px 10px}
+.hx-pick small{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface2);font-size:11px;flex:none}
+.hx-sub{font-size:16px;margin:10px 0 0}
+.hx-circuit{list-style:none;counter-reset:hc;margin:0;padding:0;display:grid;gap:6px}
+.hx-circuit li{counter-increment:hc;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.hx-circuit li>span:not(.hx-li-tools){display:grid;min-width:0;flex:1}.hx-n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-style:normal;font-size:12px;font-weight:850}
+.hx-circuit small{color:var(--muted);font-size:12px}
+.hx-li-tools{display:flex;gap:5px;align-items:center;flex:none}.hx-li-tools .btn{min-width:40px;min-height:40px;padding:4px}
+.hx-rounds{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.hx-rounds strong{min-width:28px;text-align:center;font-size:20px}
