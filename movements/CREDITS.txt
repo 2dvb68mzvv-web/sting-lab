@@ -82,3 +82,11 @@ tirage_vertical_prise_large_en_pronation — bryllim/workout-guide — https://g
 tractions_assistees_a_la_machine — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/assisted-pull-up/frame-1.svg
 tractions_en_prise_neutre — everkinetic/data — https://github.com/everkinetic/data/blob/main/dist/svg/0090-relaxation.svg
 tractions_en_pronation — everkinetic/data — https://github.com/everkinetic/data/blob/main/dist/svg/0087-relaxation.svg
+planche — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/plank/frame-1.svg
+planche_laterale — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/side-plank/frame-1.svg
+hollow_body — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/hollow-body-hold/frame-1.svg
+dead_bug — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/dead-bug/frame-1.svg
+bird_dog — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/bird-dog/frame-1.svg
+mountain_climbers — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/mountain-climber/frame-1.svg
+superman — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/superman-hold/frame-1.svg
+chaise_murale — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/wall-sit/frame-1.svg

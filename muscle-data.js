@@ -116,7 +116,15 @@ const officialMuscles = {
   abduction_de_hanches_a_la_machine: {"glute":1},
   adduction_de_hanches_a_la_machine: {"add":1},
   mollets_debout_a_la_machine: {"calf":1},
-  mollets_assis_a_la_machine: {"calf":1}
+  mollets_assis_a_la_machine: {"calf":1},
+  planche: {"abs":1,"obl":0.5,"ant":0.25,"lumbar":0.25},
+  planche_laterale: {"obl":1,"abs":0.5,"glute":0.25},
+  hollow_body: {"abs":1,"obl":0.25},
+  dead_bug: {"abs":1,"obl":0.5},
+  bird_dog: {"lumbar":1,"abs":0.5,"glute":0.5},
+  mountain_climbers: {"abs":1,"obl":0.25,"quad":0.25,"ant":0.25},
+  superman: {"lumbar":1,"glute":0.5,"mid":0.25},
+  chaise_murale: {"quad":1,"glute":0.5}
 };
 function validMuscles(profile) {
   return profile && typeof profile === 'object' && Object.values(profile).includes(1) &&

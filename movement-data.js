@@ -568,5 +568,53 @@ const movementData = {
     "gear": "Machine",
     "cue": "Assis, genoux sous les coussins, élève les talons puis abaisse-les.",
     "mistake": "Évite de donner une impulsion avec les cuisses."
+  },
+  "planche": {
+    "art": "plank",
+    "gear": "Poids du corps",
+    "cue": "Sur les avant-bras, coudes sous les épaules, corps aligné de la tête aux talons. Serre les fessiers et les abdos.",
+    "mistake": "Évite de creuser le bas du dos ou de monter les fesses."
+  },
+  "planche_laterale": {
+    "art": "side-plank",
+    "gear": "Poids du corps",
+    "cue": "Sur un avant-bras, coude sous l’épaule, hanches hautes et corps aligné. Fais les deux côtés.",
+    "mistake": "Évite de laisser tomber la hanche vers le sol."
+  },
+  "hollow_body": {
+    "art": "hollow-body-hold",
+    "gear": "Poids du corps",
+    "cue": "Sur le dos, bas du dos plaqué au sol, bras et jambes tendus décollés.",
+    "mistake": "Évite de décoller le bas du dos : remonte les jambes si besoin."
+  },
+  "dead_bug": {
+    "art": "dead-bug",
+    "gear": "Poids du corps",
+    "cue": "Sur le dos, bras et genoux en l’air : allonge un bras et la jambe opposée en gardant le dos plaqué.",
+    "mistake": "Évite de cambrer le bas du dos pendant l’extension."
+  },
+  "bird_dog": {
+    "art": "bird-dog",
+    "gear": "Poids du corps",
+    "cue": "À quatre pattes, tends un bras et la jambe opposée sans bouger le bassin, puis alterne.",
+    "mistake": "Évite de tourner le bassin ou de creuser le dos."
+  },
+  "mountain_climbers": {
+    "art": "mountain-climber",
+    "gear": "Poids du corps",
+    "cue": "En position de pompe, ramène les genoux vers la poitrine en alternant, vite et sans lever les fesses.",
+    "mistake": "Évite de laisser les épaules reculer derrière les mains."
+  },
+  "superman": {
+    "art": "superman-hold",
+    "gear": "Poids du corps",
+    "cue": "Allongé sur le ventre, décolle bras et jambes tendus et tiens la position.",
+    "mistake": "Évite de forcer sur la nuque : regarde le sol."
+  },
+  "chaise_murale": {
+    "art": "wall-sit",
+    "gear": "Poids du corps",
+    "cue": "Dos contre le mur, cuisses parallèles au sol, genoux au-dessus des chevilles. Tiens la position.",
+    "mistake": "Évite de pousser avec les mains sur les cuisses."
   }
 };

@@ -60,7 +60,7 @@ function trainingBuilder(c){
   const label=k=>names[k]||k;
   const selected=k=>items.find(x=>x.id===k);
   const scope=()=>all?[...new Set([...groups,...Object.keys(names).map(group)])]:[...selectedGroups];
-  function toggle(k){const at=items.findIndex(x=>x.id===k);if(at>=0)items.splice(at,1);else items.push({id:k,sets:3});changed=true}
+  function toggle(k){const at=items.findIndex(x=>x.id===k);if(at>=0)items.splice(at,1);else items.push({id:k,sets:3,...(c.itemDefaults?.(k)||{})});changed=true}
   function preview(){
    const host=dialog.querySelector('[data-preview]');if(!host)return;
    const sums={};let total=0;

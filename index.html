@@ -144,7 +144,8 @@ const exerciseCatalogByGroup={
     "rowing_a_un_bras_avec_haltere": "Rowing à un bras avec haltère",
     "rowing_buste_penche_a_la_barre": "Rowing buste penché à la barre",
     "rowing_a_la_t_bar": "Rowing à la T-bar",
-    "rowing_inverse_au_poids_du_corps": "Rowing inversé au poids du corps"
+    "rowing_inverse_au_poids_du_corps": "Rowing inversé au poids du corps",
+    "superman": "Superman (gainage lombaire)"
   },
   "Biceps": {
     "preacher": "Curl pupitre EZ / machine",
@@ -216,7 +217,13 @@ const exerciseCatalogByGroup={
     "releves_de_jambes_suspendu_a_la_barre": "Relevés de jambes suspendu à la barre",
     "roue_abdominale": "Roue abdominale",
     "crunch_velo": "Crunch vélo",
-    "rotations_du_buste_a_la_poulie_woodchopper": "Rotations du buste à la poulie (woodchopper)"
+    "rotations_du_buste_a_la_poulie_woodchopper": "Rotations du buste à la poulie (woodchopper)",
+    "planche": "Planche (gainage)",
+    "planche_laterale": "Planche latérale",
+    "hollow_body": "Hollow body (gainage creux)",
+    "dead_bug": "Dead bug",
+    "bird_dog": "Bird dog",
+    "mountain_climbers": "Mountain climbers"
   },
   "Jambes": {
     "squat": "Squat",
@@ -237,7 +244,8 @@ const exerciseCatalogByGroup={
     "abduction_de_hanches_a_la_machine": "Abduction de hanches à la machine",
     "adduction_de_hanches_a_la_machine": "Adduction de hanches à la machine",
     "mollets_debout_a_la_machine": "Mollets debout à la machine",
-    "mollets_assis_a_la_machine": "Mollets assis à la machine"
+    "mollets_assis_a_la_machine": "Mollets assis à la machine",
+    "chaise_murale": "Chaise murale"
   }
 };
 const EX=Object.assign({},...Object.values(exerciseCatalogByGroup));
@@ -1571,6 +1579,7 @@ const VOL_DEFAULTS=Object.assign(Object.create(null),
   Object.fromEntries(['developpe_couche_aux_halteres','developpe_incline_aux_halteres','ecartes_couches_aux_halteres','extension_couchee_aux_halteres','developpe_epaules_assis_aux_halteres','elevations_laterales_aux_halteres','elevations_frontales_aux_halteres','oiseau_aux_halteres_sur_banc_incline','shrugs_aux_halteres','curl_incline_aux_halteres','curl_marteau_aux_halteres'].map(k=>[k,'two'])),
   Object.fromEntries(['lat_single','rowing_a_un_bras_avec_haltere','curl_concentre_assis','curl_a_un_bras_au_pupitre_avec_haltere','extension_a_un_bras_poulie_haute','kickback_a_un_bras_avec_haltere','curl_alterne_aux_halteres'].map(k=>[k,'side'])),
   Object.fromEntries(['fentes_bulgares_aux_halteres','fentes_arriere_aux_halteres','fentes_marchees_aux_halteres'].map(k=>[k,'both'])));
+const ITEM_DEFAULTS={planche:{mode:'time',secs:30},planche_laterale:{mode:'time',secs:30,note:'Par côté'},hollow_body:{mode:'time',secs:30},superman:{mode:'time',secs:30},chaise_murale:{mode:'time',secs:45},mountain_climbers:{mode:'time',secs:30},dead_bug:{mode:'bw',reps:'10',note:'Par côté'},bird_dog:{mode:'bw',reps:'10',note:'Par côté'}};
 const VOL_KINDS={normal:{w:1,r:1},two:{w:2,r:1},side:{w:1,r:2},both:{w:2,r:2}};
 function exerciseVol(e,t){const v=e?.vol||templateById(t?.templateId)?.exercises?.find(x=>x.id===e?.id)?.vol||VOL_DEFAULTS[e?.id]||'normal';return VOL_KINDS[v]?v:'normal'}
 function exerciseMode(e,t){const m=e?.mode||templateById(t?.templateId)?.exercises?.find(x=>x.id===e?.id)?.mode||'load';return ['load','bw','time'].includes(m)?m:'load'}
@@ -1609,7 +1618,7 @@ function tutorialPending(){try{return localStorage.getItem('sting_lab_tutorial_s
 function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open],.focus-screen[open],.news-screen[open]')||tutorialPending()||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
 syncWeeklySettings();setTimeout(checkWeekly,500);setInterval(checkWeekly,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncWeeklySettings();checkWeekly()}});
 
-const builder=trainingBuilder({get db(){return db},safe,uuid,groups:EX_MUSCLE,templateById,labels:exerciseLabels,update,notify,openDialog,volDefault:id=>VOL_DEFAULTS[id]||'normal'});
+const builder=trainingBuilder({get db(){return db},safe,uuid,groups:EX_MUSCLE,templateById,labels:exerciseLabels,update,notify,openDialog,volDefault:id=>VOL_DEFAULTS[id]||'normal',itemDefaults:id=>({...(ITEM_DEFAULTS[id]||{})})});
 document.addEventListener('click',e=>{
  const detail=e.target.closest('[data-work-detail]');if(detail){builder.open(null,detail.dataset.workDetail);return}
  const duplicate=e.target.closest('[data-duplicate-template]');if(!duplicate)return;
