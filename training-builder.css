@@ -268,3 +268,27 @@ dialog.news-screen::backdrop{background:#000}
 .news-group h3{margin:0 0 8px;font-size:17px}
 .news-group ul{margin:0;padding-left:18px;display:grid;gap:6px}.news-group li{font-size:14px;line-height:1.4;color:var(--ink)}.news-group li::marker{color:var(--accent)}
 .news-foot{position:sticky;bottom:0;margin-top:auto;padding:16px 0 var(--screen-bottom);background:linear-gradient(transparent,var(--bg) 30%)}
+
+/* Séries : valeurs prévues et validation en un appui */
+.sets-table th:last-child{width:78px}.sets-table th:first-child{width:34px}
+.sets-table td.set-actions{white-space:nowrap;text-align:right}
+.sets-table .fill-set{width:39px;height:39px;border-radius:9px;border:1px solid var(--accent-border);background:transparent;color:var(--accent);font-weight:900;font-size:16px;margin-right:5px;cursor:pointer;vertical-align:middle}.sets-table td.set-actions .remove-set{vertical-align:middle}
+.sets-table .fill-set:disabled{opacity:.3;cursor:default}
+.sets-table tr.set-done .fill-set{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.sets-table input::placeholder{color:var(--muted);opacity:.75}
+.tb-mode{margin:12px 0 4px}
+.fs-timer{display:grid;justify-items:center;gap:4px;padding:14px;margin:6px 0 10px;border-radius:18px;border:1px solid var(--border);background:var(--surface)}
+.fs-timer span{font-size:12px;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
+.fs-timer strong{font-size:44px;line-height:1.05;font-variant-numeric:tabular-nums}
+.fs-timer.running{border-color:var(--accent-border)}.fs-timer.running strong{color:var(--accent)}
+.fs-timer.reached{background:var(--accent-soft)}
+/* Supersets */
+.tb-screen article.tb-linked{border-color:var(--accent-border);margin-bottom:0;border-bottom-left-radius:6px;border-bottom-right-radius:6px}
+.tb-screen article.tb-linked-after{border-color:var(--accent-border);border-top-left-radius:6px;border-top-right-radius:6px}
+.tb-link-bar{margin:0 18px;padding:6px 10px;border-left:2px solid var(--accent);border-right:2px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:800;text-align:center}
+.tb-screen [data-act=link][aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent)}
+.ss-badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:850;vertical-align:middle}
+#workoutExercises .exercise[data-ss]{border-left:3px solid var(--accent)}
+#workoutExercises .exercise[data-ss-next]{margin-bottom:4px;border-bottom-left-radius:6px;border-bottom-right-radius:6px}
+.fs-ex .fs-ss{display:block;font-size:10px;font-weight:850;color:var(--accent);letter-spacing:.04em}
+.fs-ss-note{margin:-4px 0 10px;color:var(--accent);font-weight:750;font-size:13px}
