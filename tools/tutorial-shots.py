@@ -42,13 +42,18 @@ try:
             close(); js(f"document.querySelector('.tab-bar [data-page={name}]').click()"); pg.wait_for_timeout(350); js("window.scrollTo({top:0,behavior:'instant'})")
         def rect(expr):
             return js(f"(()=>{{const e={expr};const r=e.getBoundingClientRect();return {{x:r.left,y:r.top,w:r.width,h:r.height}}}})()")
+        def brand():
+            # Les images servent aussi à STING : on retire toute mention « LAB ».
+            js(r"""(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(/STING LAB/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/STING LAB/g,'STING');if(/^\s*LAB\s*·\s*TEST\s*$/.test(n.nodeValue))n.parentElement.style.visibility='hidden'}})()""")
         def snap(name, top=0, height=560, spot=None):
+            brand()
             r = rect(spot) if spot else None
             save(pg.screenshot(), name, top, height, r)
         def shot_el(selector, name, offset=-12, height=560, spot=None):
             js(f"(()=>{{const e=document.querySelector('{selector}');window.scrollTo({{top:e.getBoundingClientRect().top+scrollY+({offset}),behavior:'instant'}})}})()"); pg.wait_for_timeout(250)
             snap(name, 0, height, spot)
 
+        pg.clock.install()  # le temps s'écoule normalement ; avancé seulement pour la course HYROX
         pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(700)
         js(f"localStorage.setItem('{tuto_key}','1')")
         T = dt.date.today()
@@ -69,7 +74,14 @@ try:
         for i in (0, 3, 6): pg.locator('[data-act=pick]').nth(i).click()
         snap('programme-exercices', 40, 600, "[...document.querySelectorAll('[data-act=pick]')].find(b=>b.getBoundingClientRect().top>200&&b.getAttribute('aria-pressed')!=='true')")
         pg.click('.tb-foot [data-act=next]'); pg.wait_for_timeout(400); pg.fill('[data-name]', 'Push')
-        snap('programme-reglages', 0, 600, "document.querySelector('[data-name]')")
+        items = pg.locator('.tb-screen [data-item]')
+        for i, (w, r) in enumerate([('60', '10'), ('14', '12'), ('25', '12')]):
+            items.nth(i).locator('[data-field=reps]').fill(r); items.nth(i).locator('[data-field=weight]').fill(w)
+        js("document.querySelector('.tb-screen [data-item]').scrollIntoView({block:'start'})"); js("document.querySelector('.tb-screen').scrollBy(0,-90)"); pg.wait_for_timeout(250)
+        snap('programme-reglages', 0, 600, "document.querySelector('.tb-screen [data-item] .form-row')")
+        items.nth(0).locator('[data-act=link]').click(); pg.wait_for_timeout(250)
+        js("document.querySelector('.tb-link-bar').scrollIntoView({block:'center'})"); pg.wait_for_timeout(250)
+        snap('programme-superset', 120, 600, "document.querySelector('.tb-link-bar')")
         pg.click('[data-act=save]'); pg.wait_for_timeout(500)
 
         # Lancer : choix du mode, focus, libre.
@@ -85,6 +97,15 @@ try:
         js("document.querySelector('#sessionBar').click()"); pg.wait_for_timeout(400)
         js("document.querySelector('#enterFocus, #workoutEditor .actions .btn.sm')?.click()"); pg.wait_for_timeout(300)
         js("document.querySelector('.fs-foot [data-fs=finish]')?.click()"); pg.wait_for_timeout(800); close()
+
+        # Mode libre : valeurs prévues et validation ✓, puis « Refaire » dans l'historique.
+        page('training'); js("document.querySelector('[data-open-workout]').click()"); pg.wait_for_timeout(500)
+        pg.click('[data-mode=free]'); pg.wait_for_timeout(400)
+        pg.locator('#workoutExercises .exercise').nth(0).locator('[data-fill-set]').nth(0).click(); pg.wait_for_timeout(200)
+        shot_el('#workoutExercises .exercise', 'seance-valider', -20, 560, "document.querySelectorAll('#workoutExercises .exercise [data-fill-set]')[1]")
+        js("document.querySelector('#workoutBack').click()"); pg.wait_for_timeout(300)
+        js("Object.keys(localStorage).filter(k=>k.includes('workout_draft')).forEach(k=>localStorage.removeItem(k))"); pg.reload(); pg.wait_for_timeout(800); close()
+        page('training'); shot_el('#trainingList', 'seance-refaire', -120, 460, "document.querySelector('[data-copy-training]')")
 
         # Repas.
         page('food')
@@ -105,6 +126,15 @@ try:
         page('home'); snap('accueil', 0, 640, "document.querySelector('#home .grid-2')")
         close(); js("document.querySelector('#openLabSettings').click()"); pg.wait_for_timeout(400); js("window.scrollTo({top:0,behavior:'instant'})")
         shot_el('#labTheme', 'reglages', -120, 520, "document.querySelector('#labSessionMode')")
+
+        # Mode HYROX : activé dans Réglages, écran de course.
+        pg.check('#hyroxEnabled'); pg.wait_for_timeout(300); close()
+        page('training'); pg.click('#hyroxCard [data-format=full]'); pg.wait_for_timeout(300); pg.click('[data-hxr=go]')
+        for ms in (291000, 247000, 312000):
+            pg.clock.fast_forward(ms); pg.wait_for_timeout(150); pg.click('[data-hxr=next]')
+        pg.clock.fast_forward(97400); pg.wait_for_timeout(600)
+        snap('hyrox', 0, 640, "document.querySelector('[data-hxr=next]')")
+        js("document.querySelector('[data-hxr=abandon]').click()"); pg.wait_for_timeout(300)
     (out / 'spots.json').write_text(json.dumps(spots, indent=1))
     print('écrit spots.json', len(spots))
 finally:

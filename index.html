@@ -1772,20 +1772,24 @@ setInterval(()=>{tickFocus();updateSessionBar()},500);
 const tutorialKey='sting_lab_tutorial_seen_v1';
 const tutorialSlides=[
   ['accueil','Bienvenue sur STING 👋','Séances, repas et corps au même endroit. L’Accueil résume ta journée : calories, protéines, dernier poids, eau et routines à cocher.'],
-  ['programme-groupes','Créer un programme','Dans Sport, touche « + Créer une séance », puis choisis les groupes musculaires que tu veux travailler.'],
+  ['programme-groupes','Créer un programme','Dans Sport, touche « + Créer une séance », puis choisis les groupes musculaires, ou la catégorie CrossFit (rameur, SkiErg, wall ball…).'],
   ['programme-exercices','Choisir tes exercices','Chaque exercice montre sa démonstration et les muscles travaillés en rouge. Touche + pour l’ajouter, ou la vignette pour voir sa fiche.'],
-  ['programme-reglages','Régler ta séance','Donne-lui un nom, ajuste séries, répétitions et ordre des exercices, puis enregistre.'],
+  ['programme-reglages','Régler chaque exercice','Séries, répétitions et charge prévues. Choisis le type : charge, poids du corps ou durée (gainage, rameur…). Le tonnage compte les haltères par paire.'],
+  ['programme-superset','Les supersets','Touche « 🔗 Superset » pour enchaîner un exercice avec le suivant sans repos. En séance, STING alterne les deux et lance le repos après le groupe.'],
   ['seance-lancer','Lancer une séance','Dans Sport, touche ta séance pour la démarrer. STING te montre ce que tu as fait la dernière fois.'],
   ['seance-mode','Focus ou libre ?','Au lancement, choisis comment suivre ta séance. Coche « Se souvenir » pour ne plus avoir la question : tu peux changer dans Réglages.'],
-  ['seance-focus','Mode focus','Plein écran, une série à la fois : saisis poids et répétitions, valide, le repos démarre tout seul. Fais tes exercices dans l’ordre que tu veux.'],
+  ['seance-focus','Mode focus','Plein écran, une série à la fois : tes valeurs prévues sont déjà remplies, valide, le repos démarre tout seul. Pour un exercice en durée, un chrono t’aide.'],
+  ['seance-valider','Valider en un appui','En mode libre, tes valeurs prévues sont en gris : touche ✓ pour valider la série telle quelle, ou tape d’autres valeurs.'],
   ['seance-libre','Mode libre','Navigue dans l’appli pendant ton repos : la barre « Séance en cours » te ramène à ta séance en un appui.'],
+  ['seance-refaire','Refaire une séance','Pas eu le temps de noter une séance ? Dans l’historique, « ⧉ Refaire » la recopie à la date de ton choix.'],
+  ['hyrox','Mode HYROX','À activer dans Réglages. Course complète, demi-simulation ou stations au choix : touche « Étape suivante » et STING chronomètre chaque étape.'],
   ['repas-reste','Ce qu’il te reste','Dans Repas, vois en direct les calories et protéines qu’il te reste, avec des idées riches en protéines à ajouter.'],
-  ['repas-composer','Composer un repas','Cherche un aliment ou scanne un code-barres, choisis la quantité en un appui, puis enregistre. Tes aliments récents et tes recettes reviennent en tête.'],
+  ['repas-composer','Composer un repas','Cherche un aliment, scanne un code-barres ou écris tout le repas en une phrase. Choisis la quantité en un appui ; tes récents et tes recettes reviennent en tête.'],
   ['corps','Ton corps','Taille, poids et objectif en un coup d’œil. « Me peser » enregistre ta pesée en 2 secondes ; la moyenne sur 7 jours montre la vraie tendance.'],
   ['corps-courbe','Ta courbe de poids','Choisis la période et compare ta moyenne à ton objectif en pointillé.'],
   ['bilans','Les bilans','Chaque semaine et chaque mois : calories, protéines, séances, poids, comparaison entre deux mois et carte musculaire.'],
   ['sauvegarde','Sauvegarde tes données','Tout est enregistré sur ce téléphone. Dans Bilans, exporte régulièrement une sauvegarde vers Fichiers ou iCloud Drive.'],
-  ['reglages','Les réglages','Le ⚙ en haut de l’écran : prénom, thème, mode de séance, affichage… et ce tutoriel, à revoir quand tu veux.']
+  ['reglages','Les réglages','Le ⚙ en haut de l’écran : prénom, thème, mode de séance, mode HYROX, nouveautés… et ce tutoriel, à revoir quand tu veux.']
 ];
 const tutorial=document.createElement('dialog');tutorial.className='tuto-screen';tutorial.setAttribute('aria-label','Tutoriel STING');document.body.append(tutorial);
 tutorial.innerHTML=`<div class="tuto-wrap"><header class="tuto-top"><div class="tuto-head"><span class="tuto-label">📘 Tutoriel</span><span class="tuto-count" aria-live="polite"></span></div><button type="button" class="link-btn tuto-skip" data-tuto="close">Passer</button></header>
