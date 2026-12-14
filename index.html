@@ -246,6 +246,26 @@ const exerciseCatalogByGroup={
     "mollets_debout_a_la_machine": "Mollets debout à la machine",
     "mollets_assis_a_la_machine": "Mollets assis à la machine",
     "chaise_murale": "Chaise murale"
+  },
+  "CrossFit": {
+    "rameur": "Rameur",
+    "skierg": "SkiErg",
+    "tapis_de_course": "Tapis de course",
+    "velo_elliptique": "Vélo elliptique",
+    "assault_bike": "Assault bike (air bike)",
+    "velo_appartement": "Vélo d’appartement",
+    "corde_a_sauter": "Corde à sauter",
+    "battle_rope": "Battle rope",
+    "burpees": "Burpees",
+    "kettlebell_swing": "Kettlebell swing",
+    "thruster": "Thruster",
+    "wall_ball": "Wall ball",
+    "box_jump": "Box jump",
+    "wall_walk": "Wall walk",
+    "montee_de_corde": "Montée de corde",
+    "farmers_carry": "Farmers carry",
+    "sled_push": "Sled push (traîneau)",
+    "sled_pull": "Sled pull (traîneau)"
   }
 };
 const EX=Object.assign({},...Object.values(exerciseCatalogByGroup));
@@ -1579,7 +1599,7 @@ const VOL_DEFAULTS=Object.assign(Object.create(null),
   Object.fromEntries(['developpe_couche_aux_halteres','developpe_incline_aux_halteres','ecartes_couches_aux_halteres','extension_couchee_aux_halteres','developpe_epaules_assis_aux_halteres','elevations_laterales_aux_halteres','elevations_frontales_aux_halteres','oiseau_aux_halteres_sur_banc_incline','shrugs_aux_halteres','curl_incline_aux_halteres','curl_marteau_aux_halteres'].map(k=>[k,'two'])),
   Object.fromEntries(['lat_single','rowing_a_un_bras_avec_haltere','curl_concentre_assis','curl_a_un_bras_au_pupitre_avec_haltere','extension_a_un_bras_poulie_haute','kickback_a_un_bras_avec_haltere','curl_alterne_aux_halteres'].map(k=>[k,'side'])),
   Object.fromEntries(['fentes_bulgares_aux_halteres','fentes_arriere_aux_halteres','fentes_marchees_aux_halteres'].map(k=>[k,'both'])));
-const ITEM_DEFAULTS={planche:{mode:'time',secs:30},planche_laterale:{mode:'time',secs:30,note:'Par côté'},hollow_body:{mode:'time',secs:30},superman:{mode:'time',secs:30},chaise_murale:{mode:'time',secs:45},mountain_climbers:{mode:'time',secs:30},dead_bug:{mode:'bw',reps:'10',note:'Par côté'},bird_dog:{mode:'bw',reps:'10',note:'Par côté'}};
+const ITEM_DEFAULTS={rameur:{"mode": "time", "secs": 300},skierg:{"mode": "time", "secs": 240},tapis_de_course:{"mode": "time", "secs": 600},velo_elliptique:{"mode": "time", "secs": 600},assault_bike:{"mode": "time", "secs": 300},velo_appartement:{"mode": "time", "secs": 900},corde_a_sauter:{"mode": "time", "secs": 60},battle_rope:{"mode": "time", "secs": 30},burpees:{"mode": "bw", "reps": "10"},kettlebell_swing:{"reps": "15"},thruster:{"reps": "10"},wall_ball:{"reps": "15", "weight": 6},box_jump:{"mode": "bw", "reps": "10"},wall_walk:{"mode": "bw", "reps": "5"},montee_de_corde:{"mode": "bw", "reps": "3"},farmers_carry:{"mode": "time", "secs": 60},sled_push:{"reps": "4", "note": "Allers de 12,5 m"},sled_pull:{"reps": "4", "note": "Allers de 12,5 m"},planche:{mode:'time',secs:30},planche_laterale:{mode:'time',secs:30,note:'Par côté'},hollow_body:{mode:'time',secs:30},superman:{mode:'time',secs:30},chaise_murale:{mode:'time',secs:45},mountain_climbers:{mode:'time',secs:30},dead_bug:{mode:'bw',reps:'10',note:'Par côté'},bird_dog:{mode:'bw',reps:'10',note:'Par côté'}};
 const VOL_KINDS={normal:{w:1,r:1},two:{w:2,r:1},side:{w:1,r:2},both:{w:2,r:2}};
 function exerciseVol(e,t){const v=e?.vol||templateById(t?.templateId)?.exercises?.find(x=>x.id===e?.id)?.vol||VOL_DEFAULTS[e?.id]||'normal';return VOL_KINDS[v]?v:'normal'}
 function exerciseMode(e,t){const m=e?.mode||templateById(t?.templateId)?.exercises?.find(x=>x.id===e?.id)?.mode||'load';return ['load','bw','time'].includes(m)?m:'load'}
@@ -2000,7 +2020,7 @@ if(hxLoadDraft())renderHyroxCard();
 const APP_RELEASES=[
   {version:'1.6',date:'2026-12',title:'Grosse mise à jour',groups:[
     ['🏁 Sport · Mode HYROX',['Active-le dans Réglages → HYROX.','Chrono de course étape par étape, avec les charges de ta catégorie.','Course complète, demi-simulations ou stations au choix.','Bilan détaillé, records par station et historique.']],
-    ['🏋️ Sport · Séances',['Charge et répétitions prévues dès la création : un appui sur ✓ valide la série.','Exercices en durée (gainage…) avec chrono, et au poids du corps.','Supersets : deux exercices enchaînés sans repos.','Tonnage réel : haltères comptés par paire, exercices unilatéraux par côté.','« Refaire » une séance à une autre date en un appui.']],
+    ['🏋️ Sport · Séances',['Charge et répétitions prévues dès la création : un appui sur ✓ valide la série.','Exercices en durée (gainage…) avec chrono, et au poids du corps.','Supersets : deux exercices enchaînés sans repos.','Tonnage réel : haltères comptés par paire, exercices unilatéraux par côté.','« Refaire » une séance à une autre date en un appui.','Nouveaux exercices illustrés : gainage et une catégorie CrossFit (rameur, SkiErg, tapis, wall ball…).']],
     ['🍽️ Repas',['« Il te reste » : ce qu’il te reste à manger pour la journée.','Recherche plus pertinente, aliments courants en premier, marques affichées.','Saisie en une phrase, quantités rapides, récents et fréquents.','Recettes et « Recopier un repas » en un appui.']],
     ['⚖️ Corps',['Récapitulatif en haut : taille, poids, tour de taille.','Pesée rapide, moyenne sur 7 jours et tendance selon ton objectif.','Courbe de poids améliorée.','« Calculer mes objectifs » se trouve maintenant ici.']],
     ['✨ Et aussi',['Un tutoriel en images, à revoir dans Réglages.','L’appli fonctionne entièrement hors connexion.']]

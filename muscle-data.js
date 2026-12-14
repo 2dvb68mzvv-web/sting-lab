@@ -124,7 +124,25 @@ const officialMuscles = {
   bird_dog: {"lumbar":1,"abs":0.5,"glute":0.5},
   mountain_climbers: {"abs":1,"obl":0.25,"quad":0.25,"ant":0.25},
   superman: {"lumbar":1,"glute":0.5,"mid":0.25},
-  chaise_murale: {"quad":1,"glute":0.5}
+  chaise_murale: {"quad":1,"glute":0.5},
+  rameur: {"quad":1,"lat":0.75,"mid":0.75,"glute":0.5,"bi":0.25},
+  skierg: {"lat":1,"tri":0.5,"abs":0.5,"mid":0.25},
+  tapis_de_course: {"quad":1,"ham":0.5,"calf":0.5,"glute":0.5},
+  velo_elliptique: {"quad":1,"glute":0.5,"ham":0.25},
+  assault_bike: {"quad":1,"glute":0.5,"ant":0.25,"tri":0.25},
+  velo_appartement: {"quad":1,"glute":0.5,"calf":0.25},
+  corde_a_sauter: {"calf":1,"quad":0.25,"fore":0.25},
+  battle_rope: {"ant":1,"side":0.5,"abs":0.5,"fore":0.5},
+  burpees: {"quad":1,"pec":0.5,"abs":0.5,"tri":0.25},
+  kettlebell_swing: {"glute":1,"ham":1,"lumbar":0.5,"abs":0.25},
+  thruster: {"quad":1,"ant":1,"glute":0.5,"tri":0.5},
+  wall_ball: {"quad":1,"ant":0.5,"glute":0.5},
+  box_jump: {"quad":1,"glute":0.5,"calf":0.5},
+  wall_walk: {"ant":1,"tri":0.5,"abs":0.5},
+  montee_de_corde: {"lat":1,"bi":1,"fore":1,"abs":0.25},
+  farmers_carry: {"fore":1,"trap":1,"abs":0.5},
+  sled_push: {"quad":1,"glute":1,"calf":0.5},
+  sled_pull: {"lat":1,"mid":0.75,"bi":0.5,"ham":0.5}
 };
 function validMuscles(profile) {
   return profile && typeof profile === 'object' && Object.values(profile).includes(1) &&
