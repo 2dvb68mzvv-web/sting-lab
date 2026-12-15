@@ -292,3 +292,4 @@ dialog.news-screen::backdrop{background:#000}
 #workoutExercises .exercise[data-ss-next]{margin-bottom:4px;border-bottom-left-radius:6px;border-bottom-right-radius:6px}
 .fs-ex .fs-ss{display:block;font-size:10px;font-weight:850;color:var(--accent);letter-spacing:.04em}
 .fs-ss-note{margin:-4px 0 10px;color:var(--accent);font-weight:750;font-size:13px}
+.news-next{margin:16px 0 0;padding:12px 14px;border-radius:14px;border:1px dashed var(--accent-border);color:var(--ink);font-weight:700;font-size:14px;text-align:center}

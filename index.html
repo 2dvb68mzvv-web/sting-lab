@@ -1823,7 +1823,8 @@ window.addEventListener('resize',()=>{if(tutorial.open)tutoGo(tutoIndex,false)})
 function openTutorial(){tutorial.querySelectorAll('img[data-src]').forEach(img=>{img.src=img.dataset.src;img.removeAttribute('data-src')});if(!tutorial.open)tutorial.showModal();requestAnimationFrame(()=>tutoGo(0,false))}
 {const card=document.createElement('div');card.className='card';card.innerHTML='<h2>Tutoriel</h2><p class="hint">Revois en images comment créer un programme, lancer une séance, suivre tes repas, ton corps et tes bilans.</p><button type="button" class="btn outline mt12" id="openTutorial">▶ Revoir le tutoriel</button>';sessionModeCard.after(card);card.querySelector('#openTutorial').onclick=openTutorial}
 let tutorialSeen=false;try{tutorialSeen=localStorage.getItem(tutorialKey)==='1'}catch{tutorialSeen=true}
-if(!tutorialSeen)setTimeout(()=>{if(!document.querySelector('dialog[open]'))openTutorial();else{const wait=setInterval(()=>{if(!document.querySelector('dialog[open]')){clearInterval(wait);openTutorial()}},500)}},600);
+// Après une mise à jour, le message des nouveautés passe d’abord et annonce le tutoriel.
+if(!tutorialSeen)setTimeout(()=>{const free=()=>!document.querySelector('dialog[open]')&&document.body.dataset.newsPending!=='1';if(free())openTutorial();else{const wait=setInterval(()=>{if(free()){clearInterval(wait);openTutorial()}},500)}},600);
 
 // ===== Mode HYROX (caché, activable dans Réglages) =====
 const HX_DIVISIONS={
@@ -2038,7 +2039,7 @@ const news=document.createElement('dialog');news.className='news-screen';news.se
 function openNews(list=APP_RELEASES.slice(0,1)){
   news.innerHTML='<div class="news-inner"><p class="news-kicker">STING · NOUVEAUTÉS</p><h1 id="newsTitle">Mise à jour '+safe(list[0].version)+'</h1>'+(list[0].title?'<p class="news-sub">'+safe(list[0].title)+'</p>':'')+
   list.map((r,i)=>(i?'<h2 class="news-ver">Version '+safe(r.version)+'</h2>':'')+r.groups.map(([h,items])=>'<section class="news-group"><h3>'+safe(h)+'</h3><ul>'+items.map(x=>'<li>'+safe(x)+'</li>').join('')+'</ul></section>').join('')).join('')+
-  '<div class="news-foot"><button type="button" class="btn full fs-big" data-news-close>C’est parti</button></div></div>';
+  (tutorialPending()?'<p class="news-next">📘 Juste après, un tutoriel en images te montre toutes ces nouveautés.</p>':'')+'<div class="news-foot"><button type="button" class="btn full fs-big" data-news-close>'+(tutorialPending()?'Voir le tutoriel →':'C’est parti')+'</button></div></div>';
   if(!news.open)news.showModal();news.scrollTop=0;
 }
 news.addEventListener('click',e=>{if(e.target.closest('[data-news-close]'))news.close()});
@@ -2048,7 +2049,7 @@ news.addEventListener('close',()=>{try{localStorage.setItem(newsKey,APP_VERSION)
   if(!hadDataAtStart&&seen===null){try{localStorage.setItem(newsKey,APP_VERSION)}catch{}}
   else if(seen!==APP_VERSION){
     const unseen=APP_RELEASES.filter(r=>seen===null?r===APP_RELEASES[0]:verLess(seen,r.version));
-    if(unseen.length){document.body.dataset.newsPending='1';const wait=setInterval(()=>{if(document.querySelector('dialog[open]')||tutorialPending())return;clearInterval(wait);delete document.body.dataset.newsPending;openNews(unseen)},700)}
+    if(unseen.length){document.body.dataset.newsPending='1';const wait=setInterval(()=>{if(document.querySelector('dialog[open]'))return;clearInterval(wait);delete document.body.dataset.newsPending;openNews(unseen)},700)}
   }
 }
 {const card=document.createElement('div');card.className='card';card.innerHTML='<h2>Nouveautés</h2><p class="hint">Version '+safe(APP_VERSION)+' de STING. Revois ce qui a changé dans la dernière mise à jour.</p><button type="button" class="btn outline mt12" id="openNews">✨ Voir les nouveautés</button>';$('#openTutorial').closest('.card').after(card);card.querySelector('#openNews').onclick=()=>openNews()}
