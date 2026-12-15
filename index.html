@@ -1635,7 +1635,7 @@ $('#labSettings').append(weeklySettings);
 function syncWeeklySettings(){const c=weeklyConfig();$('#weeklyAuto').checked=c.enabled;$('#weeklyTime').value=c.time;}
 weeklySettings.addEventListener('change',()=>{update(()=>{db.weeklyConfig={enabled:$('#weeklyAuto').checked,time:$('#weeklyTime').value||'21:00'}});});
 function tutorialPending(){try{return localStorage.getItem('sting_lab_tutorial_seen_v1')!=='1'}catch{return false}}
-function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open],.focus-screen[open],.news-screen[open]')||tutorialPending()||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
+function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open],.focus-screen[open],.news-screen[open]')||tutorialPending()||document.body.dataset.newsPending==='1'||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
 syncWeeklySettings();setTimeout(checkWeekly,500);setInterval(checkWeekly,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncWeeklySettings();checkWeekly()}});
 
 const builder=trainingBuilder({get db(){return db},safe,uuid,groups:EX_MUSCLE,templateById,labels:exerciseLabels,update,notify,openDialog,volDefault:id=>VOL_DEFAULTS[id]||'normal',itemDefaults:id=>({...(ITEM_DEFAULTS[id]||{})})});
@@ -2048,7 +2048,7 @@ news.addEventListener('close',()=>{try{localStorage.setItem(newsKey,APP_VERSION)
   if(!hadDataAtStart&&seen===null){try{localStorage.setItem(newsKey,APP_VERSION)}catch{}}
   else if(seen!==APP_VERSION){
     const unseen=APP_RELEASES.filter(r=>seen===null?r===APP_RELEASES[0]:verLess(seen,r.version));
-    if(unseen.length){const wait=setInterval(()=>{if(document.querySelector('dialog[open]')||tutorialPending())return;clearInterval(wait);openNews(unseen)},700)}
+    if(unseen.length){document.body.dataset.newsPending='1';const wait=setInterval(()=>{if(document.querySelector('dialog[open]')||tutorialPending())return;clearInterval(wait);delete document.body.dataset.newsPending;openNews(unseen)},700)}
   }
 }
 {const card=document.createElement('div');card.className='card';card.innerHTML='<h2>Nouveautés</h2><p class="hint">Version '+safe(APP_VERSION)+' de STING. Revois ce qui a changé dans la dernière mise à jour.</p><button type="button" class="btn outline mt12" id="openNews">✨ Voir les nouveautés</button>';$('#openTutorial').closest('.card').after(card);card.querySelector('#openNews').onclick=()=>openNews()}
