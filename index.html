@@ -1635,7 +1635,7 @@ $('#labSettings').append(weeklySettings);
 function syncWeeklySettings(){const c=weeklyConfig();$('#weeklyAuto').checked=c.enabled;$('#weeklyTime').value=c.time;}
 weeklySettings.addEventListener('change',()=>{update(()=>{db.weeklyConfig={enabled:$('#weeklyAuto').checked,time:$('#weeklyTime').value||'21:00'}});});
 function tutorialPending(){try{return localStorage.getItem('sting_lab_tutorial_seen_v1')!=='1'}catch{return false}}
-function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open],.focus-screen[open],.news-screen[open],.wr-screen[open]')||tutorialPending()||document.body.dataset.newsPending==='1'||document.body.dataset.wrappedPending==='1'||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
+function checkWeekly(){if(document.querySelector('.tb-screen[open],.tuto-screen[open],.focus-screen[open],.news-screen[open],.wr-screen[open]')||tutorialPending()||document.body.dataset.newsPending==='1'||document.body.dataset.wrappedPending==='1'||document.body.dataset.welcomePending==='1'||!weeklyConfig().enabled||reportDialog.open||$('#stingDialog').open||!$('#workoutEditor').classList.contains('hidden'))return;const end=latestWeekEnd();if(!hasWeek(weeklyData(end))||db.weeklySeen===end)return;if(update(()=>{db.weeklySeen=end}))showWeekly(end);}
 syncWeeklySettings();setTimeout(checkWeekly,500);setInterval(checkWeekly,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncWeeklySettings();checkWeekly()}});
 
 const builder=trainingBuilder({get db(){return db},safe,uuid,groups:EX_MUSCLE,templateById,labels:exerciseLabels,update,notify,openDialog,volDefault:id=>VOL_DEFAULTS[id]||'normal',itemDefaults:id=>({...(ITEM_DEFAULTS[id]||{})})});
@@ -1824,7 +1824,7 @@ function openTutorial(){tutorial.querySelectorAll('img[data-src]').forEach(img=>
 {const card=document.createElement('div');card.className='card';card.innerHTML='<h2>Tutoriel</h2><p class="hint">Revois en images comment créer un programme, lancer une séance, suivre tes repas, ton corps et tes bilans.</p><button type="button" class="btn outline mt12" id="openTutorial">▶ Revoir le tutoriel</button>';sessionModeCard.after(card);card.querySelector('#openTutorial').onclick=openTutorial}
 let tutorialSeen=false;try{tutorialSeen=localStorage.getItem(tutorialKey)==='1'}catch{tutorialSeen=true}
 // Après une mise à jour, le message des nouveautés passe d’abord et annonce le tutoriel.
-if(!tutorialSeen)setTimeout(()=>{const free=()=>!document.querySelector('dialog[open]')&&document.body.dataset.newsPending!=='1';if(free())openTutorial();else{const wait=setInterval(()=>{if(free()){clearInterval(wait);openTutorial()}},500)}},600);
+if(!tutorialSeen)setTimeout(()=>{const free=()=>!document.querySelector('dialog[open]')&&document.body.dataset.newsPending!=='1'&&document.body.dataset.welcomePending!=='1';if(free())openTutorial();else{const wait=setInterval(()=>{if(free()){clearInterval(wait);openTutorial()}},500)}},600);
 
 // ===== Mode HYROX (caché, activable dans Réglages) =====
 const HX_DIVISIONS={
@@ -2169,6 +2169,46 @@ function renderWrappedCard(){const y=wrYear();if(!y){wrCard.hidden=true;return}l
 // Ouverture automatique une fois, après le tutoriel et les nouveautés, avant le bilan de la semaine.
 {const y=wrWindowYear();let seen=null;try{seen=localStorage.getItem(wrSeenKey)}catch{}
  if(y&&seen!==String(y)&&wrData(y).eligible){document.body.dataset.wrappedPending='1';const wait=setInterval(()=>{if(document.querySelector('dialog[open]')||tutorialPending()||document.body.dataset.newsPending==='1')return;clearInterval(wait);delete document.body.dataset.wrappedPending;openWrapped()},800)}}
+
+// ===== Bienvenue : premier lancement, avant le tutoriel =====
+// Prénom, âge, poids et objectif, tous facultatifs (modifiables ensuite dans Réglages et Corps).
+const welcomeKey='sting_lab_welcome_done_v1';
+const welcome=document.createElement('dialog');welcome.className='welcome-screen';welcome.setAttribute('aria-labelledby','welcomeTitle');document.body.append(welcome);
+let welcomeGoal='';
+function openWelcome(){
+  welcome.innerHTML=`<form class="welcome-inner" novalidate><div class="welcome-hero"><span class="welcome-wave" aria-hidden="true">👋</span><p class="news-kicker">STING</p><h1 id="welcomeTitle">Hello,<br>bienvenue chez STING</h1><p class="welcome-sub">Quelques infos pour personnaliser ton appli. Tout est facultatif : tu pourras compléter plus tard.</p></div>
+  <label class="field">Prénom<input name="firstName" maxlength="${labFirstNameInput.maxLength>0?labFirstNameInput.maxLength:30}" autocomplete="given-name" placeholder="Ton prénom"></label>
+  <div class="form-row"><label class="field">Âge<input name="age" type="number" inputmode="numeric" min="14" max="100" step="1" placeholder="ans"></label><label class="field">Poids (kg)<input name="weight" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="kg"></label></div>
+  <fieldset class="welcome-goal"><legend>Ton objectif</legend><div class="chip-group">${[['loss','Perdre du poids'],['gain','Prendre de la masse'],['maintain','Maintenir mon poids']].map(([k,l])=>`<button type="button" class="chip" data-goal="${k}" aria-pressed="false">${l}</button>`).join('')}</div>
+  <label class="field" data-target hidden>Poids visé (kg, facultatif)<input name="target" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="kg"></label></fieldset>
+  <p class="fs-error" data-welcome-error></p>
+  <div class="welcome-foot"><button type="submit" class="btn full fs-big">C’est parti →</button><button type="button" class="btn outline full" data-welcome-skip>Passer pour l’instant</button></div></form>`;
+  welcomeGoal='';if(!welcome.open)welcome.showModal();welcome.scrollTop=0;
+}
+welcome.addEventListener('click',e=>{const g=e.target.closest('[data-goal]');if(g){welcomeGoal=welcomeGoal===g.dataset.goal?'':g.dataset.goal;welcome.querySelectorAll('[data-goal]').forEach(b=>{const on=b.dataset.goal===welcomeGoal;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});welcome.querySelector('[data-target]').hidden=!(welcomeGoal==='loss'||welcomeGoal==='gain');return}
+  if(e.target.closest('[data-welcome-skip]'))finishWelcome()});
+welcome.addEventListener('cancel',e=>e.preventDefault());
+welcome.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),err=welcome.querySelector('[data-welcome-error]');
+  const name=String(f.get('firstName')||'').trim(),age=String(f.get('age')||'').trim(),weight=String(f.get('weight')||'').trim().replace(',','.'),target=String(f.get('target')||'').trim().replace(',','.');
+  const a=age===''?null:Number(age),w=weight===''?null:Number(weight),t=target===''?null:Number(target);
+  if(a!==null&&(!Number.isInteger(a)||a<14||a>100)){err.textContent='Indique un âge entre 14 et 100 ans, ou laisse vide.';return}
+  if(w!==null&&(!Number.isFinite(w)||w<30||w>300)){err.textContent='Indique un poids entre 30 et 300 kg, ou laisse vide.';return}
+  if(t!==null&&(!Number.isFinite(t)||t<30||t>300)){err.textContent='Indique un poids visé entre 30 et 300 kg, ou laisse vide.';return}
+  if(t!==null&&w!==null&&((welcomeGoal==='loss'&&t>=w)||(welcomeGoal==='gain'&&t<=w))){err.textContent=welcomeGoal==='loss'?'Pour perdre du poids, le poids visé doit être sous ton poids actuel.':'Pour prendre de la masse, le poids visé doit être au-dessus de ton poids actuel.';return}
+  if(name){labPreferences.firstName=name.slice(0,labFirstNameInput.maxLength>0?labFirstNameInput.maxLength:30);labFirstNameInput.value=labPreferences.firstName;saveLabPreferences();applyLabPreferences()}
+  if(a!==null||w!==null||welcomeGoal==='loss'||welcomeGoal==='gain')update(()=>{
+    db.goals={...db.goals,profile:{...(db.goals.profile||{}),...(a!==null?{age:a}:{}),...(w!==null?{weight:w}:{}),...(welcomeGoal==='loss'||welcomeGoal==='gain'?{mode:welcomeGoal}:{})}};
+    if(w!==null){const d=today(),ex=db.body.find(b=>b.date===d);if(ex)ex.weight=w;else db.body.push({id:uuid(),date:d,weight:w,waist:null,arm:null,chest:null,photo:''})}
+    if(w!==null&&welcomeGoal==='maintain')db.weightGoal={mode:'maintain',start:w,target:w,date:today(),deadline:'',margin:1};
+    else if(w!==null&&t!==null&&(welcomeGoal==='loss'||welcomeGoal==='gain'))db.weightGoal={mode:welcomeGoal,start:w,target:t,date:today(),deadline:'',margin:1};
+  },name?'Bienvenue '+name+' !':'C’est noté ✓');
+  else if(name)notify('Bienvenue '+name+' !');
+  finishWelcome();render();
+});
+function finishWelcome(){try{localStorage.setItem(welcomeKey,'1')}catch{}delete document.body.dataset.welcomePending;if(welcome.open)welcome.close()}
+{let done=null;try{done=localStorage.getItem(welcomeKey)}catch{}
+ if(!done&&!hadDataAtStart&&!tutorialSeen){document.body.dataset.welcomePending='1';setTimeout(openWelcome,250)}
+ else if(!done){try{localStorage.setItem(welcomeKey,'1')}catch{}}}
 
 // Premier affichage.
 setFormInput($('#foodForm'),'date',view.foodDate);setFormInput($('#bodyForm'),'date',today());$('#calGoal').value=db.goals.cal||'';$('#proGoal').value=db.goals.pro||'';$('#remindersEnabled').checked=!!db.reminders.enabled;$('#creatineReminderTime').value=db.reminders.creatine||'20:00';$('#foodReminderTime').value=db.reminders.food||'21:00';renderTemplateChoices();render();document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
