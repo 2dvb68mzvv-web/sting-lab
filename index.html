@@ -2057,7 +2057,9 @@ news.addEventListener('close',()=>{try{localStorage.setItem(newsKey,APP_VERSION)
 // ===== Ton année sur STING (« Wrapped ») : du 28 décembre au 15 janvier =====
 // S'ouvre une seule fois par année et par appareil, puis reste disponible dans Bilans jusqu'au 15 janvier.
 // Sur STING LAB (adresse /sting-lab/), un aperçu est disponible à tout moment dans Bilans.
-const WR_PREVIEW=location.pathname.includes('/sting-lab/');
+const WR_PREVIEW=location.pathname.toLowerCase().includes('/sting-lab/');
+// Aperçu LAB quand il n’y a pas assez de vraies données : une année d’exemple.
+function wrDemo(year){return {year,end:year+'-12-31',eligible:true,demo:true,since:year+'-03-02',sessions:118,sets:2950,reps:24800,volume:612000,hours:121,bestMonth:10,bestMonthCount:16,bestDay:1,streak:31,fav:['developpe_couche_a_la_barre',212],heaviest:['squat',140],gain:['developpe_couche_a_la_barre',17.5,62.5,80],foodDays:214,protein:31600,proDays:141,goalPro:150,weightFirst:{date:year+'-03-02',weight:84.2},weightLast:{date:year+'-12-14',weight:78.9},weighins:46,goalMode:'loss',hyrox:{date:year+'-11-22',hyrox:{totalMs:5302000}}}}
 const wrSeenKey='sting_lab_wrapped_seen_v1';
 function wrWindowYear(d=new Date()){const m=d.getMonth()+1,day=d.getDate();if(m===12&&day>=28)return d.getFullYear();if(m===1&&day<=15)return d.getFullYear()-1;return null}
 function wrYear(){const y=wrWindowYear();if(y)return y;if(!WR_PREVIEW)return null;const d=new Date();return d.getMonth()===0?d.getFullYear()-1:d.getFullYear()}
@@ -2092,7 +2094,7 @@ function wrCompare(kg){if(kg>=12000)return ['🐘',kg/6000,'éléphants d’Afri
 function wrNum(v,d=0){return `<strong class="wr-big" data-count="${v}" data-digits="${d}">${fmt(v,d)}</strong>`}
 function wrSlides(w){
   const out=[],sinceTxt=w.since&&w.since>w.year+'-01-15'?'depuis le '+dayShort(w.since).replace(/\.$/,''):'en '+w.year;
-  out.push(['intro',`<p class="wr-kicker">STING · ${w.year}</p><h1 class="wr-title">Ton année<br>sur STING</h1><p class="wr-lead">Tout ce que tu as accompli ${safe(sinceTxt)}. Prêt ?</p><p class="wr-hint">Touche à droite pour avancer →</p>`]);
+  out.push(['intro',`<p class="wr-kicker">STING · ${w.year}</p><h1 class="wr-title">Ton année<br>sur STING</h1><p class="wr-lead">${w.demo?'Aperçu avec des données d’exemple.':'Tout ce que tu as accompli '+safe(sinceTxt)+'. Prêt ?'}</p><p class="wr-hint">Touche à droite pour avancer →</p>`]);
   if(w.sessions)out.push(['sessions',`<p class="wr-kicker">Séances</p>${wrNum(w.sessions)}<p class="wr-label">${plural(w.sessions,'séance','séances')} ${safe(sinceTxt)}</p>`+(w.hours>=1?`<p class="wr-sub">Soit <b>${fmt(w.hours,0)} h</b> d’entraînement.</p>`:'')+(w.bestMonth!==null&&w.sessions>=4?`<p class="wr-sub">Ton plus gros mois : <b>${WR_MONTHS[w.bestMonth]}</b>, avec ${w.bestMonthCount} séances.</p>`:'')]);
   if(w.volume>=100){const [e,c,l]=wrCompare(w.volume);out.push(['tonnage',`<p class="wr-kicker">Tonnage</p>${wrNum(w.volume/1000,w.volume<10000?1:0)}<p class="wr-label">tonnes soulevées</p><p class="wr-emoji">${e}</p><p class="wr-sub">C’est comme soulever <b>${fmt(c,c<10?1:0)} ${l}</b>.</p>`+(w.reps?`<p class="wr-sub">${fmt(w.reps,0)} répétitions au total.</p>`:'')]);}
   if(w.fav){const id=w.fav[0],art=typeof movementData!=='undefined'&&movementData[id]&&movementData[id].art!=='-';out.push(['fav',`<p class="wr-kicker">Ton exercice préféré</p>${art?`<img class="wr-art" src="movements/${safe(id)}.svg?v=2" alt="">`:''}<h2 class="wr-name">${safe(exerciseLabel(id))}</h2><p class="wr-sub"><b>${fmt(w.fav[1],0)} séries</b> cette année. Une vraie histoire d’amour.</p>`]);}
@@ -2109,7 +2111,7 @@ function wrSummaryHtml(w){return `<p class="wr-kicker">Ton année ${w.year}</p><
 const wrScreen=document.createElement('dialog');wrScreen.className='wr-screen';wrScreen.setAttribute('aria-label','Ton année sur STING');document.body.append(wrScreen);
 let wrState=null;
 function openWrapped(){
-  const year=wrYear();if(!year)return;const w=wrData(year);if(!w.eligible){notify('Pas encore assez de données pour ton année sur STING');return}
+  const year=wrYear();if(!year)return;let w=wrData(year);if(!w.eligible&&WR_PREVIEW)w=wrDemo(year);if(!w.eligible){notify('Pas encore assez de données pour ton année sur STING');return}
   const slides=wrSlides(w);wrState={w,slides,i:0,timer:null,start:0,paused:false,left:0};
   wrScreen.innerHTML=`<div class="wr-bars">${slides.map(()=>'<i><b></b></i>').join('')}</div><button type="button" class="wr-close" data-wr="close" aria-label="Fermer">✕</button><div class="wr-stage" aria-live="polite"></div><button type="button" class="wr-tap prev" data-wr="prev" aria-label="Précédent"></button><button type="button" class="wr-tap next" data-wr="next" aria-label="Suivant"></button>`;
   if(!wrScreen.open)wrScreen.showModal();try{localStorage.setItem(wrSeenKey,String(year))}catch{}
@@ -2161,8 +2163,8 @@ async function wrShare(w){
 // Carte dans Bilans.
 const wrCard=document.createElement('div');wrCard.className='card wr-card';wrCard.id='wrappedCard';wrCard.hidden=true;
 $('#stats .intro').after(wrCard);
-function renderWrappedCard(){const y=wrYear();if(!y){wrCard.hidden=true;return}const w=wrData(y);if(!w.eligible){wrCard.hidden=true;return}
-  wrCard.hidden=false;wrCard.innerHTML=`<div><p class="wr-card-kicker">🎁 ${WR_PREVIEW&&!wrWindowYear()?'Aperçu · ':''}${y}</p><h2>Ton année sur STING</h2><p class="hint">${w.sessions} ${plural(w.sessions,'séance','séances')}${w.volume>=100?' · '+fmt(w.volume/1000,w.volume<10000?1:0)+' t soulevées':''}</p></div><button type="button" class="btn" id="openWrapped">Voir</button>`;
+function renderWrappedCard(){const y=wrYear();if(!y){wrCard.hidden=true;return}let w=wrData(y);if(!w.eligible&&WR_PREVIEW)w=wrDemo(y);if(!w.eligible){wrCard.hidden=true;return}
+  wrCard.hidden=false;wrCard.innerHTML=`<div><p class="wr-card-kicker">🎁 ${WR_PREVIEW&&!wrWindowYear()?'Aperçu · ':''}${y}</p><h2>Ton année sur STING</h2><p class="hint">${w.demo?'Données d’exemple : pas encore assez de tes données ici.':w.sessions+' '+plural(w.sessions,'séance','séances')+(w.volume>=100?' · '+fmt(w.volume/1000,w.volume<10000?1:0)+' t soulevées':'')}</p></div><button type="button" class="btn" id="openWrapped">Voir</button>`;
   wrCard.querySelector('#openWrapped').onclick=openWrapped}
 // Ouverture automatique une fois, après le tutoriel et les nouveautés, avant le bilan de la semaine.
 {const y=wrWindowYear();let seen=null;try{seen=localStorage.getItem(wrSeenKey)}catch{}
