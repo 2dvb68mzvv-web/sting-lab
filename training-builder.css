@@ -364,3 +364,4 @@ dialog.welcome-screen::backdrop{background:#000}
 .sub-screen.busy{cursor:progress}
 .sub-sim{margin-top:12px}.sub-sim summary{cursor:pointer;font-weight:750;font-size:13px;min-height:32px}
 #subNotice .btn{margin-left:6px}
+.update-screen .welcome-foot a.btn{text-decoration:none}
