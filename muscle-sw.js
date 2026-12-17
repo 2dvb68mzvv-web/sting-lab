@@ -2,12 +2,12 @@
 // Les caches de STING LAB commencent par « sting-lab- » ; ceux de STING (même domaine)
 // ne sont jamais touchés. Ce fichier ne lit ni ne modifie localStorage : les données restent intactes.
 importScripts('./movement-data.js');
-const VERSION = '2026-12-17-2';
+const VERSION = '2026-12-17-3';
 const CACHE='sting-lab-app-'+VERSION;
 const tutorialImages=['accueil','programme-groupes','programme-exercices','programme-reglages','programme-superset','seance-lancer','seance-mode','seance-focus','seance-valider','seance-libre','seance-refaire','hyrox','repas-reste','repas-composer','corps','corps-courbe','bilans','sauvegarde','reglages'].map(n=>'./tutorial/'+n+'.webp');
 const shell=['./index.html','./lab-theme.css','./muscle-map.css','./training-builder.css',
   './muscle-data.js','./muscle-ui.js','./muscle-anatomy.js','./movement-data.js','./training-builder.js',
-  './foods.js','./off-catalog.js','./STING_OFF_selection_V3%20(10).json.gz','./manifest.webmanifest?v=3',
+  './foods.js','./off-catalog.js','./vendor/zxing-browser.min.js','./STING_OFF_selection_V3%20(10).json.gz','./manifest.webmanifest?v=3',
   './sting-192.png?v=2','./sting-512.png?v=2','./movements/CREDITS.txt','./tutorial/spots.json',...tutorialImages,
   ...Object.keys(movementData).filter(id=>movementData[id].art!=='-').map(id=>'./movements/'+id+'.svg')];
 const known=new Set(shell.map(path=>path.split('?')[0].slice(2)));
