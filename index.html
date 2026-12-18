@@ -303,7 +303,7 @@ function haptic(kind){try{if(typeof labPreferences!=='undefined'&&labPreferences
       case 'warning':note('WARNING');break;case 'error':note('ERROR');break}
     window.__hapticLog?.push(kind);return}
   const pat={tap:15,medium:30,double:[40,90,40],success:[30,70,60],celebrate:[30,70,60,140,90,60,90],warning:[60,60,60],error:[90,50,90]}[kind];if(pat)navigator.vibrate?.(pat);window.__hapticLog?.push(kind)}catch{}}
-function update(change,message){const prior=JSON.stringify(db);try{change()}catch(err){console.error(err);db=JSON.parse(prior);notify('Saisie invalide');haptic('error');return false}if(!persist()){db=JSON.parse(prior);render();haptic('error');return false}render();if(message){notify(message);if(/✓/.test(message)&&!/^Séance/.test(message))haptic('medium')}return true}
+function update(change,message){const prior=JSON.stringify(db);try{change()}catch(err){console.error(err);db=JSON.parse(prior);notify('Saisie invalide');haptic('error');return false}if(!persist()){db=JSON.parse(prior);render();haptic('error');return false}render();if(message){notify(message);if(/✓/.test(message)&&!/^Séance/.test(message))haptic('medium')}if(typeof queueHealthSync==='function')queueHealthSync();return true}
 let toastTimer;function notify(msg){const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2300)}
 const view={page:'home',foodDate:today(),foodMonth:today().slice(0,7),bodyMonth:today().slice(0,7),statsMonth:today().slice(0,7),foodMetric:'kcal',historyMetric:'kcal',historyRange:'all',exerciseMetric:'weight',compareMonthA:shiftMonth(today().slice(0,7),-1),compareMonthB:today().slice(0,7),workoutTemplate:null,editingTrainingId:null,trainingListLimit:15,calendarCreatineDate:null,calendarSportDate:null};
 // Les anciens exports peuvent contenir des visites de rééducation.
@@ -1298,6 +1298,7 @@ try {
   if (saved?.notif && typeof saved.notif === 'object' && !Array.isArray(saved.notif)) labPreferences.notif = saved.notif;
   if (typeof saved?.haptics === 'boolean') labPreferences.haptics = saved.haptics;
   if (Number.isInteger(saved?.restTarget)) labPreferences.restTarget = saved.restTarget;
+  if (saved?.health && typeof saved.health === 'object' && !Array.isArray(saved.health)) labPreferences.health = saved.health;
   if (typeof saved?.firstName === 'string') {
     labPreferences.firstName = saved.firstName.trim().slice(0, labFirstNameInput.maxLength);
   }
@@ -2365,6 +2366,57 @@ function renderHapticCard(){const on=labPreferences.haptics!==false,native=!!hap
 hapticCard.addEventListener('change',e=>{if(e.target.id!=='hapticToggle')return;labPreferences.haptics=e.target.checked;saveLabPreferences();if(e.target.checked)haptic('medium');notify(e.target.checked?'Vibrations activées':'Vibrations désactivées')});
 renderHapticCard();
 {const nativeAlert=window.alert.bind(window);window.alert=m=>{haptic('warning');return nativeAlert(m)}}
+
+// ===== Apple Santé (appli iPhone, module natif StingHealth) =====
+// STING → Santé : séances (entraînement + calories actives estimées), poids, apports du jour.
+// Santé → STING : poids venant d'autres sources (balance connectée…), seulement les jours sans pesée STING.
+// On compare un « résumé » de chaque séance / jour avec le dernier envoi : seules les différences partent,
+// modifications et suppressions comprises. Les données ne quittent jamais l'iPhone.
+const healthSyncKey='sting_lab_health_sync_v1';
+const healthPlugin=()=>{try{const C=window.Capacitor;if(!C?.isNativePlatform?.())return null;return C.Plugins?.StingHealth||C.registerPlugin?.('StingHealth')||null}catch{return null}};
+function healthPrefs(){const h=labPreferences.health;const d={on:false,workouts:true,weight:true,nutrition:true,readWeight:true,since:''};if(!h||typeof h!=='object')return d;return {...d,...Object.fromEntries(Object.entries(h).filter(([k,v])=>k in d&&typeof v===typeof d[k]))}}
+function saveHealthPrefs(h){labPreferences.health=h;saveLabPreferences()}
+const hHash=o=>JSON.stringify(o);
+function healthWorkout(t,weightKg){const dur=Math.max(5*60,Math.min(5*3600,Number(t.durationSeconds)||3600))*1000;
+  const created=Number(t.createdAt)||0,sameDay=created&&new Date(created).toLocaleDateString('sv-SE')===t.date;
+  const end=sameDay?created:new Date(t.date+'T19:00:00').getTime(),start=end-dur,met=t.kind==='hyrox'?8:5;
+  return {id:String(t.id),start,end,kind:t.kind==='hyrox'?'hyrox':'strength',title:String(t.type||'Séance STING').slice(0,80),kcal:Math.round(met*weightKg*dur/3600000)}}
+let healthTimer=null,healthBusy=false;
+function queueHealthSync(){if(!healthPrefs().on||!healthPlugin())return;clearTimeout(healthTimer);healthTimer=setTimeout(()=>healthSync(),1500)}
+async function healthSync(){const P=healthPlugin(),h=healthPrefs();if(!P||!h.on||healthBusy)return;healthBusy=true;
+  let st={};try{st=JSON.parse(localStorage.getItem(healthSyncKey)||'{}')||{}}catch{}st.w=st.w||{};st.n=st.n||{};st.b=st.b||{};
+  const since=validDate(h.since)?h.since:today(),save=()=>{try{localStorage.setItem(healthSyncKey,JSON.stringify(st))}catch{}};
+  const lastW=[...(db.body||[])].filter(b=>Number(b.weight)>0).sort((a,b)=>a.date.localeCompare(b.date)).at(-1),kg=Number(lastW?.weight)||75;
+  try{
+    if(h.workouts){const cur={};for(const t of db.training||[])if(validDate(t.date)&&t.date>=since){const w=healthWorkout(t,kg);cur[w.id]=hHash(w);if(st.w[w.id]!==cur[w.id]){await P.upsertWorkout(w);st.w[w.id]=cur[w.id];save()}}
+      for(const id of Object.keys(st.w))if(!(id in cur)){await P.deleteWorkout({id});delete st.w[id];save()}}
+    if(h.nutrition){const days={};for(const f of db.food||[])if(validDate(f.date)&&f.date>=since){const d=days[f.date]||(days[f.date]={date:f.date,kcal:0,protein:0,carbs:0,fat:0});for(const k of ['kcal','protein','carbs','fat'])d[k]+=Number(f[k])||0}
+      for(const d of Object.values(days)){for(const k of ['kcal','protein','carbs','fat'])d[k]=Math.round(d[k]*10)/10;const hh=hHash(d);if(st.n[d.date]!==hh){await P.replaceNutritionDay(d);st.n[d.date]=hh;save()}}
+      for(const date of Object.keys(st.n))if(!days[date]){await P.replaceNutritionDay({date,kcal:0,protein:0,carbs:0,fat:0});delete st.n[date];save()}}
+    if(h.weight){const days={};for(const b of [...(db.body||[])].sort((a,b)=>(a.date+(a.id||'')).localeCompare(b.date+(b.id||''))))if(validDate(b.date)&&b.date>=since&&b.source!=='health'&&Number(b.weight)>0)days[b.date]=Number(b.weight);
+      for(const [date,w] of Object.entries(days)){const hh=String(w);if(st.b[date]!==hh){await P.replaceWeightDay({date,kg:w});st.b[date]=hh;save()}}
+      for(const date of Object.keys(st.b))if(!(date in days)){await P.replaceWeightDay({date,kg:0});delete st.b[date];save()}}
+    if(h.readWeight){const r=await P.readWeights({since});const have=new Set((db.body||[]).map(b=>b.date));const add=[];
+      for(const x of r?.weights||[]){const w=Number(x.kg);if(validDate(x.date)&&!have.has(x.date)&&w>=20&&w<=350){have.add(x.date);add.push({id:uuid(),date:x.date,weight:Math.round(w*10)/10,waist:null,arm:null,chest:null,photo:'',source:'health'})}}
+      if(add.length){db.body.push(...add);if(persist()){render();notify(add.length+(add.length>1?' pesées importées':' pesée importée')+' depuis Apple Santé ✓')}}}
+    h.last=new Date().toISOString();labPreferences.health={...labPreferences.health,last:h.last};saveLabPreferences();
+  }catch(e){console.error('Apple Santé',e)}finally{healthBusy=false;renderHealthCard()}}
+const healthCard=document.createElement('div');healthCard.className='card';healthCard.id='healthSettings';
+$('#hapticSettings').after(healthCard);
+function renderHealthCard(){const h=healthPrefs(),P=healthPlugin(),last=labPreferences.health?.last;
+  const sw=(k,label)=>`<label class="check"><input type="checkbox" data-health="${k}" ${h[k]?'checked':''}><span>${label}</span></label>`;
+  healthCard.innerHTML=`<h2>❤️ Apple Santé</h2>${!P?'<p class="hint">Disponible dans l’appli STING sur iPhone : tes séances, ton poids et tes repas s’ajoutent à l’app Santé (et à tes anneaux sur l’Apple Watch), et le poids de ta balance connectée remonte dans STING.</p>':
+   !h.on?'<p class="hint">Envoie tes séances, ton poids et tes repas dans l’app Santé, et récupère le poids de ta balance connectée. Tout reste sur ton iPhone.</p><div class="actions"><button type="button" class="btn sm" data-health-connect>Connecter Apple Santé</button></div>':
+   `<p class="hint">✓ Connectée${last?' · dernière synchro '+new Date(last).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</p>${sw('workouts','Envoyer mes séances (entraînements et calories)')}${sw('weight','Envoyer mes pesées')}${sw('nutrition','Envoyer mes apports du jour (calories, protéines, glucides, lipides)')}${sw('readWeight','Importer le poids de ma balance connectée')}<p class="hint">Pour retirer l’accès, va dans Réglages iPhone → Santé → Accès aux données → STING.</p><div class="actions"><button type="button" class="btn outline sm" data-health-sync>Synchroniser maintenant</button><button type="button" class="btn outline sm" data-health-off>Déconnecter</button></div>`}`;}
+healthCard.addEventListener('click',async e=>{const P=healthPlugin();
+  if(e.target.closest('[data-health-connect]')&&P){try{const r=await P.requestAuthorization({write:['workouts','weight','nutrition'],read:['weight']});if(r?.granted===false){notify('Accès à Apple Santé refusé');return}
+      const since=new Date(Date.now()-30*86400000).toLocaleDateString('sv-SE');saveHealthPrefs({...healthPrefs(),on:true,since});renderHealthCard();notify('Apple Santé connectée ✓');haptic('success');healthSync()}catch(err){notify('Apple Santé indisponible sur cet appareil')}}
+  else if(e.target.closest('[data-health-sync]'))healthSync().then(()=>notify('Synchronisation terminée ✓'));
+  else if(e.target.closest('[data-health-off]')){saveHealthPrefs({...healthPrefs(),on:false});renderHealthCard();notify('Apple Santé déconnectée')}});
+healthCard.addEventListener('change',e=>{const k=e.target.dataset.health;if(!k)return;saveHealthPrefs({...healthPrefs(),[k]:e.target.checked});queueHealthSync()});
+renderHealthCard();
+if(healthPrefs().on&&healthPlugin())setTimeout(healthSync,2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueHealthSync()});
 
 // ===== Mise à jour obligatoire (appli iPhone) =====
 // L'appli lit app-config.json sur le site STING. Si APP_CODE < minCode, elle bloque avec « Mets à jour STING ».

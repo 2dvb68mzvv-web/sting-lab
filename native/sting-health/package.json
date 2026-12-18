@@ -1,0 +1,13 @@
+{
+  "name": "sting-health",
+  "version": "1.0.0",
+  "description": "Apple Santé (HealthKit) pour STING : séances, poids et repas.",
+  "private": true,
+  "license": "UNLICENSED",
+  "capacitor": {
+    "ios": { "src": "ios" }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=7.0.0"
+  }
+}
