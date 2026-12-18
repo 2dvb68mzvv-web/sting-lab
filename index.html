@@ -58,7 +58,7 @@
  <h1 id="sport-heading">Sport<span class="accent">.</span></h1><p class="intro">Retrouve tes séances et enregistre tes séries.</p>
  <div id="workoutChoices"><div class="card" id="sessionDraftNotice" hidden></div><div class="card"><h2>Choisis ta séance</h2><p class="hint">Choisis une séance dans ton programme, quel que soit le jour.</p><button class="btn sm" type="button" id="newTemplate">+ Créer une séance</button><div id="templateGrid" class="template-grid"></div><details id="muscleRepair" hidden class="mt12"><summary>Muscles de mes exercices personnalisés</summary><label class="field">Exercice<select></select></label><div data-edit-fields></div></details></div></div>
  <div id="workoutEditor" class="hidden"><div class="card"><div class="row"><div><div class="muted small" id="workoutWeekday"></div><h2 id="workoutHeading" class="no-margin"></h2></div><button type="button" id="workoutBack" class="btn outline sm">← Retour</button></div><p class="hint mt12">Touche ✓ pour valider une série avec les valeurs prévues (en gris), ou tape tes propres valeurs. Laisse vides les séries non faites.</p><p class="small accent" id="sessionElapsed"></p><label class="field">Date de la séance<input id="workoutDate" type="date" required></label><label class="field">Durée manuelle (minutes, facultatif)<input id="sessionManualMinutes" type="number" min="1" max="1440" step="1"></label><label class="field">Note facultative<textarea id="workoutNotes" placeholder="Sensations, forme du jour…" rows="2"></textarea></label></div><div class="card rest-clock">
- <div><span class="small">Chronomètre de repos</span><strong id="restElapsed" role="timer" aria-label="Temps écoulé">00:00,00</strong></div>
+ <div><span class="small">Repos · objectif <select id="restTarget" class="rest-target" aria-label="Objectif de repos"></select></span><strong id="restElapsed" role="timer" aria-label="Temps de repos">00:00,00</strong></div>
  <div><button id="restToggle" type="button" class="btn sm">Démarrer</button> <button id="restReset" type="button" class="btn outline sm">Remise à zéro</button></div>
  </div><form id="workoutForm"><div id="workoutExercises"></div><button id="addWorkoutExercise" type="button" class="btn outline full">+ Ajouter un exercice</button><button class="btn full" type="submit" id="workoutSubmit">✓ Enregistrer la séance</button></form></div>
  <div class="card"><div class="card-title"><h2>Historique des séances</h2><span class="pill" id="workoutCount">0</span></div><div id="trainingList"></div></div>
@@ -367,6 +367,22 @@ function openWorkout(id,editId=null){if(!allowWorkoutStart())return; const t=tem
 let restStarted = null;
 let restAccumulated = 0;
 let restFrame;
+// Objectif de repos (réglable, mémorisé) : compte à rebours, double vibration à la fin, et notification
+// si l'iPhone est verrouillé ou dans une autre appli (elle arrive aussi sur l'Apple Watch). 0 = chrono libre.
+const REST_TARGETS=[[60,'1:00'],[90,'1:30'],[120,'2:00'],[150,'2:30'],[180,'3:00'],[240,'4:00'],[0,'Libre']];
+const REST_NOTIF_ID=2050;
+let restFired=false;
+function restTargetSec(){try{const v=labPreferences.restTarget;return REST_TARGETS.some(([x])=>x===v)?v:90}catch{return 90}}
+const restElapsedMs=()=>restAccumulated+(restStarted!==null?Math.max(0,Date.now()-restStarted):0);
+function restLabel(ms){const t=restTargetSec()*1000,pad=v=>String(v).padStart(2,'0');if(!t)return null;const left=t-ms,sec=Math.ceil(Math.abs(left)/1000);return (left<=0&&ms>0?'+':'')+Math.floor(sec/60)+':'+pad(sec%60)}
+function restOptions(){const v=restTargetSec();return REST_TARGETS.map(([x,l])=>`<option value="${x}"${x===v?' selected':''}>${l}</option>`).join('')}
+function checkRestDone(){const t=restTargetSec()*1000;if(!t||restFired||restStarted===null)return;if(restElapsedMs()>=t){restFired=true;haptic('double');cancelRestNotif();document.body.classList.add('rest-over')}}
+function restNotifPlugin(){try{const C=window.Capacitor;if(!C?.isNativePlatform?.())return null;return C.Plugins?.LocalNotifications||C.registerPlugin?.('LocalNotifications')||null}catch{return null}}
+function cancelRestNotif(){const P=restNotifPlugin();if(P)Promise.resolve(P.cancel?.({notifications:[{id:REST_NOTIF_ID}]})).catch(()=>{})}
+async function scheduleRestNotif(){const P=restNotifPlugin();if(!P)return;cancelRestNotif();const t=restTargetSec()*1000;if(!t||restStarted===null||restFired)return;const left=t-restElapsedMs();if(left<1500)return;
+  try{let perm=await P.checkPermissions();if(perm.display==='prompt')perm=await P.requestPermissions();if(perm.display!=='granted'||restStarted===null)return;
+    await P.schedule({notifications:[{id:REST_NOTIF_ID,title:'Repos terminé ⏱',body:'C’est reparti : place à la série suivante 💪',schedule:{at:new Date(Date.now()+(t-restElapsedMs())),allowWhileIdle:true},extra:{page:'training'}}]})}catch{}}
+function setRestTarget(v){v=Number(v);if(!REST_TARGETS.some(([x])=>x===v))return;try{labPreferences.restTarget=v;saveLabPreferences()}catch{}restFired=restElapsedMs()>=v*1000&&v>0;document.body.classList.toggle('rest-over',restFired&&restStarted!==null);const sel=$('#restTarget');if(sel)sel.innerHTML=restOptions();renderRestClock();scheduleRestNotif()}
 function animateRestClock() {
   renderRestClock();
   restFrame = requestAnimationFrame(animateRestClock);
@@ -376,27 +392,36 @@ function renderRestClock() {
   const elapsed = restAccumulated + (running ? Math.max(0, Date.now() - restStarted) : 0);
   const seconds = Math.floor(elapsed / 1000);
   const pad = value => String(value).padStart(2, '0');
-  $('#restElapsed').textContent = pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60) + ',' + pad(Math.floor(elapsed / 10) % 100);
+  const label = restLabel(elapsed);
+  $('#restElapsed').textContent = label ?? (pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60) + ',' + pad(Math.floor(elapsed / 10) % 100));
+  $('#restElapsed').closest('.rest-clock')?.classList.toggle('done', !!label && restFired);
+  checkRestDone();
   $('#restToggle').textContent = running ? 'Pause' : restAccumulated ? 'Reprendre' : 'Démarrer';
 }
 function resetRestClock() {
   cancelAnimationFrame(restFrame);
   restStarted = null;
   restAccumulated = 0;
+  restFired = false;
+  document.body.classList.remove('rest-over');
+  cancelRestNotif();
   renderRestClock();
 }
 $('#restToggle').addEventListener('click', () => {
   if (restStarted === null) {
     restStarted = Date.now();
     restFrame = requestAnimationFrame(animateRestClock);
+    scheduleRestNotif();
   } else {
     restAccumulated += Math.max(0, Date.now() - restStarted);
     restStarted = null;
     cancelAnimationFrame(restFrame);
+    cancelRestNotif();
   }
   renderRestClock();
 });
 $('#restReset').addEventListener('click', resetRestClock);
+$('#restTarget').innerHTML=restOptions();$('#restTarget').addEventListener('change',e=>setRestTarget(e.target.value));
 document.addEventListener('visibilitychange', renderRestClock);
 function closeWorkout(){exitFocus();sessionStart=null;resetRestClock();view.workoutTemplate=null;view.editingTrainingId=null;$('#workoutChoices').classList.remove('hidden');$('#workoutEditor').classList.add('hidden');$('#workoutForm').reset();window.scrollTo({top:0,behavior:'instant'})}
 function saveWorkout(event){event.preventDefault();const previous=db.training.find(s=>s.id===view.editingTrainingId);const t=templateById(view.workoutTemplate);if(!t&&!previous)return;const date=$('#workoutDate').value;if(!validDate(date)){alert('Choisis une date valide.');return}const exercises=[];let error='';for(const block of $$('#workoutExercises .exercise')){const sets=[],mode=blockMode(block);for(const row of block.querySelectorAll('tbody tr')){let ws=row.querySelector('.set-weight').value,rs=row.querySelector('.set-reps').value;if(ws===''&&rs==='')continue;if(mode!=='load'&&ws===''&&rs!=='')ws='0';if(ws===''||rs===''){const p=rowPlan(block,[...block.querySelectorAll('tbody tr')].indexOf(row));if(ws===''&&p.weight!==null)ws=String(p.weight);if(rs===''&&p.reps!==null)rs=String(p.reps)}if(ws===''||rs===''){error='Chaque série enregistrée doit avoir un poids et un nombre de répétitions. Supprime ou vide une série non effectuée.';break}const w=Number(ws),r=Number(rs);if(!Number.isFinite(w)||!Number.isInteger(r)||w<0||w>1000||r<1||r>(mode==='time'?3600:200)){error=mode==='time'?'Durée invalide (1 à 3600 secondes).':'Poids ou répétitions invalides.';break}sets.push(mode==='time'?{weight:w,seconds:r}:{weight:w,reps:r})}if(error)break;if(sets.length){const ex={id:block.dataset.exercise,sets};if(mode!=='load')ex.mode=mode;if(block.dataset.vol&&block.dataset.vol!=='normal')ex.vol=block.dataset.vol;exercises.push(ex)}}if(error){alert(error);return}if(!exercises.length){alert('Renseigne au moins une série effectuée avant d’enregistrer la séance.');return}const oldId=view.editingTrainingId;const record={id:oldId||activeSessionId||uuid(),date,type:previous?.type||t.title,kind:'program',templateId:view.workoutTemplate,exercises,notes:$('#workoutNotes').value.slice(0,900),durationSeconds:sessionDuration(previous,date),createdAt:previous?.createdAt||Date.now()};if(update(()=>{if(oldId){const i=db.training.findIndex(x=>String(x.id)===String(oldId));if(i<0)throw Error('Séance introuvable');db.training[i]={...db.training[i],...record}}else if(!db.training.some(x=>x.id===record.id))db.training.push(record)},oldId?'Séance modifiée ✓':'Séance enregistrée ✓')){clearSessionDraft();closeWorkout();renderDraftNotice();haptic(sessionRecords(record).length?'celebrate':'success');showSessionReport(record);if(!oldId)setTimeout(maybeAskReview,1800)}}
@@ -1272,6 +1297,7 @@ try {
   if (saved?.hyrox && typeof saved.hyrox === 'object' && !Array.isArray(saved.hyrox)) labPreferences.hyrox = saved.hyrox;
   if (saved?.notif && typeof saved.notif === 'object' && !Array.isArray(saved.notif)) labPreferences.notif = saved.notif;
   if (typeof saved?.haptics === 'boolean') labPreferences.haptics = saved.haptics;
+  if (Number.isInteger(saved?.restTarget)) labPreferences.restTarget = saved.restTarget;
   if (typeof saved?.firstName === 'string') {
     labPreferences.firstName = saved.firstName.trim().slice(0, labFirstNameInput.maxLength);
   }
@@ -1697,7 +1723,7 @@ const rowFilled=tr=>(blockMode(tr.closest('.exercise'))!=='load'||tr.querySelect
 const restMs=()=>restAccumulated+(restStarted!==null?Math.max(0,Date.now()-restStarted):0);
 const shortClock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),p=v=>String(v).padStart(2,'0');return (h?h+':'+p(Math.floor(s%3600/60)):p(Math.floor(s/60)))+':'+p(s%60)};
 async function keepAwake(){try{if(focusScreen.open&&!wakeLock&&'wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}}catch{}}
-function startRest(){resetRestClock();restStarted=Date.now();restFrame=requestAnimationFrame(animateRestClock);renderRestClock()}
+function startRest(){resetRestClock();restStarted=Date.now();restFrame=requestAnimationFrame(animateRestClock);renderRestClock();scheduleRestNotif()}
 function enterFocus(){
   if($('#workoutEditor').classList.contains('hidden'))return;
   const open=focusBlocks().findIndex(b=>[...b.querySelectorAll('tbody tr')].some(tr=>!rowFilled(tr)));
@@ -1727,7 +1753,7 @@ function renderFocus(){
   focusScreen.innerHTML=`<div class="fs-wrap"><header class="fs-top"><button type="button" class="btn outline sm" data-fs="free">↔ Mode libre</button><span class="fs-progress">Exercice ${focusIndex+1} / ${list.length}</span><span class="fs-elapsed" data-fs-elapsed></span></header><nav class="fs-exlist" aria-label="Exercices de la séance">${strip}</nav>
   <main class="fs-main"><h1 class="fs-title">${safe(exerciseLabel(id))}</h1>${block.dataset.ss?(()=>{const [ga,gb]=supersetOf(focusIndex),nx=focusIndex<gb?list[focusIndex+1]:null;return `<p class="fs-ss-note">🔗 Superset ${safe(block.dataset.ss)} · ${nx?'enchaîne sans repos avec '+safe(exerciseLabel(nx.dataset.exercise)):'repos après cette série, puis retour à '+safe(exerciseLabel(list[ga].dataset.exercise))}</p>`})():''}${builder.thumb(id,true)||''}${block.querySelector('.ex-note')?`<p class="ex-note">${safe(block.querySelector('.ex-note').textContent)}</p>`:''}<p class="compare">${block.querySelector('.compare')?.innerHTML||''}</p>
   <div class="fs-chips">${chips}</div>${entry}
-  <div class="fs-rest${resting?' running':''}"><span>Repos</span><strong data-fs-rest role="timer">${shortClock(restMs())}</strong><button type="button" class="btn outline sm" data-fs="rest">${resting?'Arrêter':'Lancer'}</button></div>
+  <div class="fs-rest${resting?' running':''}${resting&&restFired?' done':''}"><span>Repos<select data-fs-rest-target class="rest-target" aria-label="Objectif de repos">${restOptions()}</select></span><strong data-fs-rest role="timer">${restLabel(restMs())??shortClock(restMs())}</strong><button type="button" class="btn outline sm" data-fs="rest">${resting?'Arrêter':'Lancer'}</button></div>
   <div class="fs-tools"><button type="button" class="btn outline sm" data-fs="remove" ${rows.length>1?'':'disabled'} aria-label="${focusSet!==null&&focusSet<rows.length?'Supprimer la série '+(focusSet+1):'Supprimer la dernière série'}">− Série${focusSet!==null&&focusSet<rows.length?' '+(focusSet+1):''}</button><button type="button" class="btn outline sm" data-fs="add">+ Série</button><button type="button" class="btn outline sm" data-fs="swap">Remplacer</button></div><div class="fs-tools fs-nav"><button type="button" class="btn outline sm" data-fs="prev" ${focusIndex?'':'disabled'}>← Précédent</button><button type="button" class="btn outline sm" data-fs="next" ${focusIndex<lastIndex?'':'disabled'}>Suivant →</button></div></main>
   <footer class="fs-foot"><button type="button" class="btn full" data-fs="finish">✓ Terminer la séance</button></footer></div>`;
   tickFocus();
@@ -1736,7 +1762,7 @@ function renderFocus(){
 function tickFocus(){
   if(!focusScreen.open)return;
   const el=focusScreen.querySelector('[data-fs-elapsed]');if(el)el.textContent=sessionStart?'⏱ '+shortClock(Date.now()-sessionStart):'';
-  const rest=focusScreen.querySelector('[data-fs-rest]');if(rest)rest.textContent=shortClock(restMs());
+  const rest=focusScreen.querySelector('[data-fs-rest]');if(rest){checkRestDone();rest.textContent=restLabel(restMs())??shortClock(restMs());rest.closest('.fs-rest')?.classList.toggle('done',restStarted!==null&&restFired)}
   const tm=focusScreen.querySelector('[data-fs-timer]');if(tm&&focusTimer.start){const ms=Date.now()-focusTimer.start;tm.textContent=shortClock(ms);const target=Number(focusScreen.querySelector('[data-fs-reps]')?.value)||0;if(target&&!focusTimer.buzzed&&ms>=target*1000){focusTimer.buzzed=true;haptic('double');tm.closest('.fs-timer')?.classList.add('reached')}}
 }
 focusScreen.onclick=e=>{
@@ -1773,12 +1799,13 @@ focusScreen.onclick=e=>{
   renderFocus();
 };
 $('#stingDialog').addEventListener('close',()=>{if(focusScreen.open)renderFocus()});
+focusScreen.addEventListener('change',e=>{if(e.target.matches('[data-fs-rest-target]')){setRestTarget(e.target.value);renderFocus()}});
 
 const sessionBar=document.createElement('button');sessionBar.type='button';sessionBar.id='sessionBar';sessionBar.hidden=true;document.body.append(sessionBar);
 function updateSessionBar(){
   const show=!$('#workoutEditor').classList.contains('hidden')&&!focusScreen.open&&view.page!=='training';
   sessionBar.hidden=!show;if(!show)return;
-  const resting=restStarted!==null,detail=resting?'Repos '+shortClock(restMs()):$('#workoutHeading').textContent;
+  const resting=restStarted!==null,detail=resting?'Repos '+(restLabel(restMs())??shortClock(restMs()))+(restFired?' · c’est reparti':''):$('#workoutHeading').textContent;
   sessionBar.innerHTML='<span class="sb-pulse" aria-hidden="true"></span><span class="sb-text"><strong>Séance en cours</strong><small>'+safe(detail)+'</small></span><span class="sb-go">Reprendre →</span>';
 }
 sessionBar.onclick=()=>{go('training');requestAnimationFrame(()=>$('#workoutEditor').scrollIntoView({block:'start'}))};
@@ -2329,6 +2356,7 @@ function maybeAskReview(){try{const C=window.Capacitor;if(!C?.isNativePlatform?.
   asks.push(new Date().toISOString());localStorage.setItem(reviewKey,JSON.stringify({asks}));
   Promise.resolve(P.requestReview()).catch(()=>{})}catch{}}
 
+{const sel=$('#restTarget');if(sel)sel.innerHTML=restOptions();renderRestClock()}
 // ===== Réglage Vibrations =====
 const hapticCard=document.createElement('div');hapticCard.className='card';hapticCard.id='hapticSettings';
 $('#notifSettings').after(hapticCard);
