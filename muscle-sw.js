@@ -2,7 +2,7 @@
 // Les caches de STING LAB commencent par « sting-lab- » ; ceux de STING (même domaine)
 // ne sont jamais touchés. Ce fichier ne lit ni ne modifie localStorage : les données restent intactes.
 importScripts('./movement-data.js');
-const VERSION = '2026-12-17-3';
+const VERSION = '2026-12-18-1';
 const CACHE='sting-lab-app-'+VERSION;
 const tutorialImages=['accueil','programme-groupes','programme-exercices','programme-reglages','programme-superset','seance-lancer','seance-mode','seance-focus','seance-valider','seance-libre','seance-refaire','hyrox','repas-reste','repas-composer','corps','corps-courbe','bilans','sauvegarde','reglages'].map(n=>'./tutorial/'+n+'.webp');
 const shell=['./index.html','./lab-theme.css','./muscle-map.css','./training-builder.css',
