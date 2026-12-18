@@ -365,3 +365,5 @@ dialog.welcome-screen::backdrop{background:#000}
 .sub-sim{margin-top:12px}.sub-sim summary{cursor:pointer;font-weight:750;font-size:13px;min-height:32px}
 #subNotice .btn{margin-left:6px}
 .update-screen .welcome-foot a.btn{text-decoration:none}
+/* Barre d'état : bande de fond pour que le contenu ne passe pas sous l'heure et la batterie (iPhone, appli et écran d'accueil). */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60;pointer-events:none}
