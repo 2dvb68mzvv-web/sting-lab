@@ -2070,6 +2070,12 @@ if(hxLoadDraft())renderHyroxCard();
 // ===== Nouveautés : message affiché une seule fois après chaque mise à jour =====
 // À chaque mise à jour, ajoute une entrée EN HAUT de la liste (le numéro le plus récent en premier).
 const APP_RELEASES=[
+  {version:'1.6.1',date:'2026-12',title:'Petite mise à jour',groups:[
+    ['⏱ Repos',['Choisis ton temps de repos (1:00 à 4:00, ou libre) : compte à rebours après chaque série.','À la fin, ça vibre, et une notification arrive si ton iPhone est verrouillé (aussi sur l’Apple Watch).']],
+    ['📳 Vibrations',['Petites vibrations quand tu valides une série, un repas ou une pesée.','Une vibration spéciale en fin de séance, et une encore plus forte en cas de nouveau record 🏆.','À couper si tu veux dans Réglages → Vibrations.']],
+    ['📤 Partage',['« Exporter » ouvre maintenant le partage de l’iPhone : Fichiers, iCloud Drive, AirDrop…','Partage ton année sur STING en story ou par message.']],
+    ['✨ Et aussi',['Le haut de l’écran ne passe plus sous l’heure et la batterie.']]
+  ]},
   {version:'1.6',date:'2026-12',title:'Grosse mise à jour',groups:[
     ['🏁 Sport · Mode HYROX',['Active-le dans Réglages → HYROX.','Chrono de course étape par étape, avec les charges de ta catégorie.','Course complète, demi-simulations ou stations au choix.','Bilan détaillé, records par station et historique.']],
     ['🏋️ Sport · Séances',['Charge et répétitions prévues dès la création : un appui sur ✓ valide la série.','Exercices en durée (gainage…) avec chrono, et au poids du corps.','Supersets : deux exercices enchaînés sans repos.','Tonnage réel : haltères comptés par paire, exercices unilatéraux par côté.','« Refaire » une séance à une autre date en un appui.','Nouveaux exercices illustrés : gainage et une catégorie CrossFit (rameur, SkiErg, tapis, wall ball…).']],
@@ -2373,7 +2379,8 @@ renderHapticCard();
 // On compare un « résumé » de chaque séance / jour avec le dernier envoi : seules les différences partent,
 // modifications et suppressions comprises. Les données ne quittent jamais l'iPhone.
 const healthSyncKey='sting_lab_health_sync_v1';
-const healthPlugin=()=>{try{const C=window.Capacitor;if(!C?.isNativePlatform?.())return null;return C.Plugins?.StingHealth||C.registerPlugin?.('StingHealth')||null}catch{return null}};
+const HEALTH_ENABLED=LAB_PREVIEW||false; // passe à true avec la 1.7
+const healthPlugin=()=>{try{const C=window.Capacitor;if(!HEALTH_ENABLED||!C?.isNativePlatform?.())return null;return C.Plugins?.StingHealth||C.registerPlugin?.('StingHealth')||null}catch{return null}};
 function healthPrefs(){const h=labPreferences.health;const d={on:false,workouts:true,weight:true,nutrition:true,readWeight:true,since:''};if(!h||typeof h!=='object')return d;return {...d,...Object.fromEntries(Object.entries(h).filter(([k,v])=>k in d&&typeof v===typeof d[k]))}}
 function saveHealthPrefs(h){labPreferences.health=h;saveLabPreferences()}
 const hHash=o=>JSON.stringify(o);
@@ -2403,7 +2410,7 @@ async function healthSync(){const P=healthPlugin(),h=healthPrefs();if(!P||!h.on|
   }catch(e){console.error('Apple Santé',e)}finally{healthBusy=false;renderHealthCard()}}
 const healthCard=document.createElement('div');healthCard.className='card';healthCard.id='healthSettings';
 $('#hapticSettings').after(healthCard);
-function renderHealthCard(){const h=healthPrefs(),P=healthPlugin(),last=labPreferences.health?.last;
+function renderHealthCard(){healthCard.hidden=!HEALTH_ENABLED;if(!HEALTH_ENABLED)return;const h=healthPrefs(),P=healthPlugin(),last=labPreferences.health?.last;
   const sw=(k,label)=>`<label class="check"><input type="checkbox" data-health="${k}" ${h[k]?'checked':''}><span>${label}</span></label>`;
   healthCard.innerHTML=`<h2>❤️ Apple Santé</h2>${!P?'<p class="hint">Disponible dans l’appli STING sur iPhone : tes séances, ton poids et tes repas s’ajoutent à l’app Santé (et à tes anneaux sur l’Apple Watch), et le poids de ta balance connectée remonte dans STING.</p>':
    !h.on?'<p class="hint">Envoie tes séances, ton poids et tes repas dans l’app Santé, et récupère le poids de ta balance connectée. Tout reste sur ton iPhone.</p><div class="actions"><button type="button" class="btn sm" data-health-connect>Connecter Apple Santé</button></div>':
@@ -2421,7 +2428,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueHealt
 // ===== Mise à jour obligatoire (appli iPhone) =====
 // L'appli lit app-config.json sur le site STING. Si APP_CODE < minCode, elle bloque avec « Mets à jour STING ».
 // Aucune donnée n'est envoyée : c'est une simple lecture d'un fichier public. Hors connexion, on garde la dernière valeur lue.
-const APP_CODE=1;
+const APP_CODE=2; // 1.6.0 = 1, 1.6.1 = 2
 const APP_CONFIG_URL='https://2dvb68mzvv-web.github.io/Sting/app-config.json';
 const minCodeKey='sting_lab_min_code_v1';
 const updateDlg=document.createElement('dialog');updateDlg.className='welcome-screen update-screen';updateDlg.setAttribute('aria-labelledby','updateTitle');document.body.append(updateDlg);
