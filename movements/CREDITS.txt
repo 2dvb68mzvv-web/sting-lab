@@ -129,3 +129,5 @@ lateral_cable — bryllim/workout-guide — https://github.com/bryllim/workout-g
 developpe_couche_a_la_machine_convergente — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/machine-chest-press/frame-1.svg
 overhead — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/overhead-tricep-extension/frame-1.svg
 dips_a_la_machine_assise — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/assisted-dip/frame-1.svg
+oiseau_aux_halteres_sur_banc_incline — everkinetic/data — https://github.com/everkinetic/data/blob/main/dist/svg/0023-relaxation.svg
+crunch_a_la_machine — everkinetic/data — https://github.com/everkinetic/data/blob/main/dist/svg/0288-relaxation.svg

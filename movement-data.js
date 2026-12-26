@@ -378,7 +378,7 @@ const movementData = {
     "mistake": "Évite de partir en arrière quand les bras montent."
   },
   "oiseau_aux_halteres_sur_banc_incline": {
-    "art": "-",
+    "art": "ek",
     "gear": "Haltères",
     "cue": "Poitrine sur le banc incliné, écarte les haltères sur les côtés.",
     "mistake": "Évite de ramener les coudes vers les hanches comme au rowing."
@@ -414,7 +414,7 @@ const movementData = {
     "mistake": "Évite de tirer sur la nuque."
   },
   "crunch_a_la_machine": {
-    "art": "-",
+    "art": "ek",
     "gear": "Machine",
     "cue": "Installe le siège et l’appui, puis enroule le thorax vers le bassin.",
     "mistake": "Évite de pousser seulement avec les mains."
