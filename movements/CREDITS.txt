@@ -123,3 +123,9 @@ dips_sur_chaise — bryllim/workout-guide — https://github.com/bryllim/workout
 rowing_aux_halteres_buste_penche — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/dumbbell-bent-over-row/frame-1.svg
 rowing_serviette — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/towel-row/frame-1.svg
 elevations_en_y_allonge — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/prone-y-raise/frame-1.svg
+roue_abdominale — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/ab-wheel/frame-1.svg
+fentes_bulgares_aux_halteres — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/bulgarian-split-squat/frame-1.svg
+lateral_cable — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/cable-lateral-raise/frame-1.svg
+developpe_couche_a_la_machine_convergente — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/machine-chest-press/frame-1.svg
+overhead — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/overhead-tricep-extension/frame-1.svg
+dips_a_la_machine_assise — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/assisted-dip/frame-1.svg

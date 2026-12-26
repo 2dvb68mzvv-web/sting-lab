@@ -91,7 +91,8 @@
     // Contribution d'un exercice à chaque groupe
     const contrib=id=>{const m=ctx.muscles[id]||{},o={};for(const [g,ms] of Object.entries(GROUPS)){const v=Math.max(0,...ms.map(x=>m[x]||0));if(v)o[g]=v}return o};
     const mainGroup=id=>{const c=contrib(id);let best=null;for(const g in c)if(!best||c[g]>c[best])best=g;return best};
-    const ok=id=>{const m=META[id];if(!m||!ctx.groupOf[id])return false;const gear=ctx.gearOf(id);if(!place.gear.includes(gear))return false;
+    const img=id=>!ctx.hasImage||ctx.hasImage(id);
+    const ok=id=>{const m=META[id];if(!m||!ctx.groupOf[id]||!img(id))return false;const gear=ctx.gearOf(id);if(!place.gear.includes(gear))return false;
       if(m[4]&&!place.needs.includes(m[4]))return false;if(m[3]&&m[3].split(' ').some(z=>zones.includes(z)))return false;
       if(m[2]>lvlMax+1)return false;return true};
     const pool=Object.keys(META).filter(ok);
@@ -221,7 +222,7 @@
         }
       }
       // Fin de séance cardio pour la perte de gras
-      if((goal==='loss'||goal==='recomp')&&minutes>=45){const c=CARDIO.filter(([id,g,z])=>ctx.groupOf[id]&&place.gear.includes(g)&&!(z&&z.split(' ').some(x=>zones.includes(x))));
+      if((goal==='loss'||goal==='recomp')&&minutes>=45){const c=CARDIO.filter(([id,g,z])=>ctx.groupOf[id]&&img(id)&&place.gear.includes(g)&&!(z&&z.split(' ').some(x=>zones.includes(x))));
         if(c.length){const [id]=c[Math.floor(R()*c.length)];const mach=ctx.gearOf(id)==='Machine',sec=mach?(goal==='loss'?720:480):({beginner:300,intermediate:420,advanced:540}[level]);out.push({id,sets:1,mode:'time',secs:sec,note:'Intervalles : 30 s rapide, 60 s calme'})}}
       // Titre
       const focus=items.find(it=>it.prio&&it.g!=='core');

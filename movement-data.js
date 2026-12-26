@@ -246,7 +246,7 @@ const movementData = {
     "mistake": "Évite de rebondir au point bas."
   },
   "developpe_couche_a_la_machine_convergente": {
-    "art": "-",
+    "art": "wg",
     "gear": "Machine",
     "cue": "Règle le siège à hauteur de poitrine et suis la trajectoire convergente des poignées.",
     "mistake": "Évite de décoller les épaules du dossier."
@@ -258,7 +258,7 @@ const movementData = {
     "mistake": "Évite d’appuyer avec tout le poids du buste."
   },
   "overhead": {
-    "art": "-",
+    "art": "wg",
     "gear": "Poulie",
     "cue": "Dos à la poulie, tends les coudes depuis la corde derrière la tête.",
     "mistake": "Évite de cambrer le dos pour terminer."
@@ -306,7 +306,7 @@ const movementData = {
     "mistake": "Évite une prise si étroite que les poignets se cassent."
   },
   "dips_a_la_machine_assise": {
-    "art": "-",
+    "art": "wg",
     "gear": "Machine",
     "cue": "Assis, pousse les poignées vers le bas en étendant les coudes.",
     "mistake": "Évite de soulever le bassin du siège."
@@ -318,7 +318,7 @@ const movementData = {
     "mistake": "Évite d’écarter brusquement les coudes."
   },
   "lateral_cable": {
-    "art": "-",
+    "art": "wg",
     "gear": "Poulie",
     "cue": "Avec la poulie basse, lève le bras sur le côté en gardant le coude souple.",
     "mistake": "Évite de pencher le tronc pour lancer la poignée."
@@ -438,7 +438,7 @@ const movementData = {
     "mistake": "Évite de te servir du balancement."
   },
   "roue_abdominale": {
-    "art": "-",
+    "art": "wg",
     "gear": "Roue abdominale",
     "cue": "Depuis les genoux, fais rouler la roue dans une amplitude contrôlée.",
     "mistake": "Évite de laisser le bas du dos se creuser."
@@ -504,7 +504,7 @@ const movementData = {
     "mistake": "Évite de déplacer les pieds sous la charge."
   },
   "fentes_bulgares_aux_halteres": {
-    "art": "-",
+    "art": "wg",
     "gear": "Haltères",
     "cue": "Pied arrière sur un banc, garde les haltères sur les côtés et fléchis la jambe avant.",
     "mistake": "Évite de pousser principalement avec le pied arrière."
