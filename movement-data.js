@@ -24,7 +24,7 @@ const movementData = {
     "mistake": "Évite de transformer le mouvement en extension des coudes."
   },
   "lat_single": {
-    "art": "-",
+    "art": "sting",
     "gear": "Poulie",
     "cue": "Tire la poignée haute vers le flanc avec un bras.",
     "mistake": "Évite de tourner les épaules vers la poignée."
@@ -144,7 +144,7 @@ const movementData = {
     "mistake": "Évite de hausser l’épaule en fin de flexion."
   },
   "curl_bayesien_a_la_poulie_derriere_le_corps": {
-    "art": "-",
+    "art": "sting",
     "gear": "Poulie",
     "cue": "Dos à la poulie basse, garde le coude légèrement derrière le buste.",
     "mistake": "Évite de ramener tout le bras vers l’avant."
@@ -162,7 +162,7 @@ const movementData = {
     "mistake": "Évite de décoller le dos du dossier."
   },
   "lowhigh": {
-    "art": "-",
+    "art": "sting",
     "gear": "Poulie",
     "cue": "Depuis les poulies basses, rapproche les mains devant le haut de la poitrine.",
     "mistake": "Évite de transformer l’écarté en développé."
@@ -210,7 +210,7 @@ const movementData = {
     "mistake": "Évite de descendre la barre vers la gorge."
   },
   "developpe_incline_a_la_machine_convergente": {
-    "art": "-",
+    "art": "sting",
     "gear": "Machine",
     "cue": "Dos au dossier incliné, pousse vers le haut en suivant les bras convergents.",
     "mistake": "Évite de régler les poignées trop loin derrière les épaules."
@@ -522,7 +522,7 @@ const movementData = {
     "mistake": "Évite de basculer le torse sur le côté."
   },
   "presse_a_cuisses_a_une_jambe": {
-    "art": "-",
+    "art": "sting",
     "gear": "Machine",
     "cue": "Garde un pied sur la plateforme, bassin centré, et repousse avec cette jambe.",
     "mistake": "Évite de tourner le bassin du côté libre."
@@ -540,7 +540,7 @@ const movementData = {
     "mistake": "Évite d’achever la montée en cambrant les lombaires."
   },
   "hip_thrust_a_la_machine": {
-    "art": "-",
+    "art": "sting",
     "gear": "Machine",
     "cue": "Installe l’appui sur le bassin et tends les hanches en poussant dans les pieds.",
     "mistake": "Évite de placer le coussin sur l’abdomen."

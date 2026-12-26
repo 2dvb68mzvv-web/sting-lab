@@ -131,3 +131,9 @@ overhead — bryllim/workout-guide — https://github.com/bryllim/workout-guide/
 dips_a_la_machine_assise — bryllim/workout-guide — https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/assets/assisted-dip/frame-1.svg
 oiseau_aux_halteres_sur_banc_incline — everkinetic/data — https://github.com/everkinetic/data/blob/main/dist/svg/0023-relaxation.svg
 crunch_a_la_machine — everkinetic/data — https://github.com/everkinetic/data/blob/main/dist/svg/0288-relaxation.svg
+curl_bayesien_a_la_poulie_derriere_le_corps — illustration créée pour STING
+developpe_incline_a_la_machine_convergente — illustration créée pour STING
+presse_a_cuisses_a_une_jambe — illustration créée pour STING
+lat_single — illustration créée pour STING
+hip_thrust_a_la_machine — illustration créée pour STING
+lowhigh — illustration créée pour STING
