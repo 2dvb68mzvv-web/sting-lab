@@ -724,5 +724,119 @@ const movementData = {
     "gear": "Machine",
     "cue": "Recule et tire la corde main après main, jambes fléchies.",
     "mistake": "Évite de tirer seulement avec les bras."
+  },
+  "squat_au_poids_du_corps": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Pieds largeur d’épaules, descends les hanches en arrière et en bas, poitrine fière.",
+    "mistake": "Évite de laisser les genoux rentrer vers l’intérieur."
+  },
+  "fentes_avant_au_poids_du_corps": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Fais un grand pas en avant et descends le genou arrière vers le sol.",
+    "mistake": "Évite que le genou avant dépasse largement la pointe du pied."
+  },
+  "fentes_arriere_au_poids_du_corps": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Recule une jambe et descends jusqu’à frôler le sol du genou.",
+    "mistake": "Évite de pencher le buste vers l’avant."
+  },
+  "montees_sur_banc": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Pose tout le pied sur le banc et monte en poussant avec cette jambe.",
+    "mistake": "Évite de t’aider avec la jambe restée au sol."
+  },
+  "pont_fessier": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Allongé, talons proches des fesses, monte le bassin en serrant les fessiers.",
+    "mistake": "Évite de cambrer le bas du dos en haut."
+  },
+  "pont_fessier_une_jambe": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Une jambe tendue en l’air, pousse dans le talon au sol pour monter le bassin.",
+    "mistake": "Évite de laisser le bassin pencher d’un côté."
+  },
+  "souleve_de_terre_roumain_aux_halteres": {
+    "art": "wg",
+    "gear": "Haltères",
+    "cue": "Genoux légèrement fléchis, recule les hanches et descends les haltères le long des jambes.",
+    "mistake": "Évite d’arrondir le dos."
+  },
+  "souleve_de_terre_une_jambe": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Bascule le buste en avant en tendant la jambe libre vers l’arrière.",
+    "mistake": "Évite d’ouvrir la hanche de la jambe libre."
+  },
+  "nordic_genoux_cales": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "À genoux, chevilles bloquées, descends le buste lentement en freinant avec les ischios.",
+    "mistake": "Évite de casser les hanches : garde le corps droit des genoux à la tête."
+  },
+  "hip_thrust_avec_haltere": {
+    "art": "wg",
+    "gear": "Haltères",
+    "cue": "Haut du dos sur un banc, haltère sur les hanches, monte le bassin jusqu’à l’horizontale.",
+    "mistake": "Évite de pousser avec le bas du dos."
+  },
+  "squat_sumo_avec_haltere": {
+    "art": "wg",
+    "gear": "Haltères",
+    "cue": "Pieds écartés et ouverts, descends droit avec l’haltère entre les jambes.",
+    "mistake": "Évite de laisser les genoux rentrer."
+  },
+  "mollets_debout_sur_une_marche": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Monte sur la pointe des pieds le plus haut possible, puis redescends lentement.",
+    "mistake": "Évite de rebondir en bas du mouvement."
+  },
+  "pompes_mains_surelevees": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Mains sur un banc ou une chaise, corps gainé, descends la poitrine vers le support.",
+    "mistake": "Évite de laisser le bassin s’affaisser."
+  },
+  "pompes_sur_les_genoux": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Genoux au sol, corps droit des genoux à la tête, descends la poitrine entre les mains.",
+    "mistake": "Évite de remonter les fesses."
+  },
+  "pompes_piquees": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Bassin haut en V inversé, descends le haut de la tête entre les mains.",
+    "mistake": "Évite d’écarter les coudes à 90°."
+  },
+  "dips_sur_chaise": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Mains sur le bord du banc, descends en pliant les coudes vers l’arrière.",
+    "mistake": "Évite de descendre trop bas si l’épaule tire."
+  },
+  "rowing_aux_halteres_buste_penche": {
+    "art": "wg",
+    "gear": "Haltères",
+    "cue": "Buste penché, dos droit, tire les deux haltères vers les hanches.",
+    "mistake": "Évite de te redresser pour tirer."
+  },
+  "rowing_serviette": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Serviette autour d’un poteau ou d’une poignée solide, penche-toi en arrière et tire-toi vers l’avant.",
+    "mistake": "Évite de casser le bassin : corps bien gainé."
+  },
+  "elevations_en_y_allonge": {
+    "art": "wg",
+    "gear": "Poids du corps",
+    "cue": "Allongé sur le ventre, bras en Y, décolle les bras en serrant les omoplates.",
+    "mistake": "Évite de cambrer le bas du dos."
   }
 };

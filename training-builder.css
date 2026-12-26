@@ -405,3 +405,19 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .onb-proj{display:flex;gap:12px;align-items:center}.onb-proj>span:first-child{font-size:28px}.onb-proj b{display:block;font-size:16px;margin:2px 0}.onb-proj small{display:block;color:var(--muted);font-size:12px}
 .prog-cta{display:flex;gap:12px;align-items:center;margin-bottom:10px}.prog-cta>span:first-child{font-size:28px}.prog-cta b{display:block}.prog-cta small{color:var(--muted);font-size:13px}
 .sub-recap{background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:16px;padding:12px 14px;margin-bottom:14px}.sub-recap ul{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px;font-weight:700;font-size:14px}.sub-recap li span{margin-right:8px}
+
+/* Coach STING : programme créé pour l'utilisateur */
+.coach-row{display:flex;gap:8px;flex-wrap:wrap}
+.onb-sessions details{width:100%}
+.onb-sessions details>summary{display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none}
+.onb-sessions details>summary::-webkit-details-marker{display:none}
+.onb-sessions details>summary::after{content:'›';margin-left:auto;font-size:20px;opacity:.5;transition:transform .2s}
+.onb-sessions details[open]>summary::after{transform:rotate(90deg)}
+.onb-ex{list-style:none;margin:10px 0 4px;padding:0 0 0 36px;display:grid;gap:8px}
+.onb-ex li{display:grid;gap:2px;border-left:2px solid color-mix(in srgb,var(--accent,#fbd55b) 35%,transparent);padding-left:10px}
+.onb-ex li.linked{border-left-style:dashed}
+.onb-ex b{font-size:14px}.onb-ex small{opacity:.7;font-size:12.5px}
+.onb-why{margin:0 0 12px;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.4}
+.prog-cycle{margin:10px 0 0;font-size:14px;line-height:1.4}
+.prog-cycle b{color:var(--accent,#fbd55b)}
+.onb-sessions summary>span:first-child{font-size:22px}

@@ -56,7 +56,7 @@
 </section>
 <section id="training" class="page" aria-labelledby="sport-heading">
  <h1 id="sport-heading">Sport<span class="accent">.</span></h1><p class="intro">Retrouve tes séances et enregistre tes séries.</p>
- <div id="workoutChoices"><div class="card" id="sessionDraftNotice" hidden></div><div class="card"><h2>Choisis ta séance</h2><p class="hint">Choisis une séance dans ton programme, quel que soit le jour.</p><button class="btn sm" type="button" id="newTemplate">+ Créer une séance</button><div id="templateGrid" class="template-grid"></div><details id="muscleRepair" hidden class="mt12"><summary>Muscles de mes exercices personnalisés</summary><label class="field">Exercice<select></select></label><div data-edit-fields></div></details></div></div>
+ <div id="workoutChoices"><div class="card" id="sessionDraftNotice" hidden></div><div class="card"><h2>Choisis ta séance</h2><p class="hint">Choisis une séance dans ton programme, quel que soit le jour.</p><div class="coach-row"><button class="btn sm" type="button" id="newTemplate">+ Créer une séance</button><button class="btn sm secondary" type="button" data-coach-open>✨ Crée-le pour moi</button></div><div id="templateGrid" class="template-grid"></div><details id="muscleRepair" hidden class="mt12"><summary>Muscles de mes exercices personnalisés</summary><label class="field">Exercice<select></select></label><div data-edit-fields></div></details></div></div>
  <div id="workoutEditor" class="hidden"><div class="card"><div class="row"><div><div class="muted small" id="workoutWeekday"></div><h2 id="workoutHeading" class="no-margin"></h2></div><button type="button" id="workoutBack" class="btn outline sm">← Retour</button></div><p class="hint mt12">Touche ✓ pour valider une série avec les valeurs prévues (en gris), ou tape tes propres valeurs. Laisse vides les séries non faites.</p><p class="small accent" id="sessionElapsed"></p><label class="field">Date de la séance<input id="workoutDate" type="date" required></label><label class="field">Durée manuelle (minutes, facultatif)<input id="sessionManualMinutes" type="number" min="1" max="1440" step="1"></label><label class="field">Note facultative<textarea id="workoutNotes" placeholder="Sensations, forme du jour…" rows="2"></textarea></label></div><div class="card rest-clock">
  <div><span class="small">Repos · objectif <select id="restTarget" class="rest-target" aria-label="Objectif de repos"></select></span><strong id="restElapsed" role="timer" aria-label="Temps de repos">00:00,00</strong></div>
  <div><button id="restToggle" type="button" class="btn sm">Démarrer</button> <button id="restReset" type="button" class="btn outline sm">Remise à zéro</button></div>
@@ -120,7 +120,7 @@
 <script src="muscle-data.js"></script>
 <script src="muscle-anatomy.js"></script>
 <script src="muscle-ui.js"></script>
-<script src="movement-data.js"></script><script src="training-builder.js"></script>
+<script src="movement-data.js"></script><script src="program-coach.js"></script><script src="training-builder.js"></script>
 <script>(()=>{
 'use strict';
 // STING utilise une clé de stockage propre à la bêta.
@@ -145,7 +145,9 @@ const exerciseCatalogByGroup={
     "rowing_buste_penche_a_la_barre": "Rowing buste penché à la barre",
     "rowing_a_la_t_bar": "Rowing à la T-bar",
     "rowing_inverse_au_poids_du_corps": "Rowing inversé au poids du corps",
-    "superman": "Superman (gainage lombaire)"
+    "superman": "Superman (gainage lombaire)",
+    "rowing_aux_halteres_buste_penche": "Rowing buste penché aux haltères",
+    "rowing_serviette": "Rowing à la serviette"
   },
   "Biceps": {
     "preacher": "Curl pupitre EZ / machine",
@@ -177,7 +179,9 @@ const exerciseCatalogByGroup={
     "pompes_classiques": "Pompes classiques",
     "pompes_pieds_sureleves": "Pompes pieds surélevés",
     "dips_aux_barres_paralleles_buste_penche": "Dips aux barres parallèles, buste penché",
-    "developpe_couche_a_la_machine_convergente": "Développé couché à la machine convergente"
+    "developpe_couche_a_la_machine_convergente": "Développé couché à la machine convergente",
+    "pompes_mains_surelevees": "Pompes mains surélevées",
+    "pompes_sur_les_genoux": "Pompes sur les genoux"
   },
   "Triceps": {
     "pushdown": "Pushdown barre",
@@ -190,7 +194,8 @@ const exerciseCatalogByGroup={
     "kickback_a_un_bras_avec_haltere": "Kickback à un bras avec haltère",
     "developpe_couche_prise_serree_a_la_barre": "Développé couché prise serrée à la barre",
     "dips_a_la_machine_assise": "Dips à la machine assise",
-    "pompes_diamant": "Pompes diamant"
+    "pompes_diamant": "Pompes diamant",
+    "dips_sur_chaise": "Dips sur banc ou chaise"
   },
   "Épaules": {
     "lateral_cable": "Élévation latérale à la poulie",
@@ -205,7 +210,9 @@ const exerciseCatalogByGroup={
     "elevations_frontales_aux_halteres": "Élévations frontales aux haltères",
     "oiseau_aux_halteres_sur_banc_incline": "Oiseau aux haltères sur banc incliné",
     "oiseau_a_la_poulie_vis_a_vis": "Oiseau à la poulie vis-à-vis",
-    "shrugs_aux_halteres": "Shrugs aux haltères"
+    "shrugs_aux_halteres": "Shrugs aux haltères",
+    "pompes_piquees": "Pompes piquées (pike push-up)",
+    "elevations_en_y_allonge": "Élévations en Y allongé"
   },
   "Abdos": {
     "crunch": "Crunch poulie",
@@ -245,7 +252,19 @@ const exerciseCatalogByGroup={
     "adduction_de_hanches_a_la_machine": "Adduction de hanches à la machine",
     "mollets_debout_a_la_machine": "Mollets debout à la machine",
     "mollets_assis_a_la_machine": "Mollets assis à la machine",
-    "chaise_murale": "Chaise murale"
+    "chaise_murale": "Chaise murale",
+    "squat_au_poids_du_corps": "Squat au poids du corps",
+    "fentes_avant_au_poids_du_corps": "Fentes avant au poids du corps",
+    "fentes_arriere_au_poids_du_corps": "Fentes arrière au poids du corps",
+    "montees_sur_banc": "Montées sur banc ou chaise",
+    "pont_fessier": "Pont fessier au sol",
+    "pont_fessier_une_jambe": "Pont fessier sur une jambe",
+    "souleve_de_terre_roumain_aux_halteres": "Soulevé de terre roumain aux haltères",
+    "souleve_de_terre_une_jambe": "Soulevé de terre sur une jambe",
+    "nordic_genoux_cales": "Nordic curl (chevilles calées)",
+    "hip_thrust_avec_haltere": "Hip thrust avec haltère",
+    "squat_sumo_avec_haltere": "Squat sumo avec haltère",
+    "mollets_debout_sur_une_marche": "Mollets debout au poids du corps"
   },
   "CrossFit": {
     "rameur": "Rameur",
@@ -1642,10 +1661,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSession
 window.addEventListener('pagehide',saveSessionDraft);
 setInterval(updateSessionClock,1000);
 const VOL_DEFAULTS=Object.assign(Object.create(null),
-  Object.fromEntries(['developpe_couche_aux_halteres','developpe_incline_aux_halteres','ecartes_couches_aux_halteres','extension_couchee_aux_halteres','developpe_epaules_assis_aux_halteres','elevations_laterales_aux_halteres','elevations_frontales_aux_halteres','oiseau_aux_halteres_sur_banc_incline','shrugs_aux_halteres','curl_incline_aux_halteres','curl_marteau_aux_halteres'].map(k=>[k,'two'])),
+  Object.fromEntries(['souleve_de_terre_roumain_aux_halteres','developpe_couche_aux_halteres','developpe_incline_aux_halteres','ecartes_couches_aux_halteres','extension_couchee_aux_halteres','developpe_epaules_assis_aux_halteres','elevations_laterales_aux_halteres','elevations_frontales_aux_halteres','oiseau_aux_halteres_sur_banc_incline','shrugs_aux_halteres','curl_incline_aux_halteres','curl_marteau_aux_halteres'].map(k=>[k,'two'])),
   Object.fromEntries(['lat_single','rowing_a_un_bras_avec_haltere','curl_concentre_assis','curl_a_un_bras_au_pupitre_avec_haltere','extension_a_un_bras_poulie_haute','kickback_a_un_bras_avec_haltere','curl_alterne_aux_halteres'].map(k=>[k,'side'])),
   Object.fromEntries(['fentes_bulgares_aux_halteres','fentes_arriere_aux_halteres','fentes_marchees_aux_halteres'].map(k=>[k,'both'])));
-const ITEM_DEFAULTS={rameur:{"mode": "time", "secs": 300},skierg:{"mode": "time", "secs": 240},tapis_de_course:{"mode": "time", "secs": 600},velo_elliptique:{"mode": "time", "secs": 600},assault_bike:{"mode": "time", "secs": 300},velo_appartement:{"mode": "time", "secs": 900},corde_a_sauter:{"mode": "time", "secs": 60},battle_rope:{"mode": "time", "secs": 30},burpees:{"mode": "bw", "reps": "10"},kettlebell_swing:{"reps": "15"},thruster:{"reps": "10"},wall_ball:{"reps": "15", "weight": 6},box_jump:{"mode": "bw", "reps": "10"},wall_walk:{"mode": "bw", "reps": "5"},montee_de_corde:{"mode": "bw", "reps": "3"},farmers_carry:{"mode": "time", "secs": 60},sled_push:{"reps": "4", "note": "Allers de 12,5 m"},sled_pull:{"reps": "4", "note": "Allers de 12,5 m"},planche:{mode:'time',secs:30},planche_laterale:{mode:'time',secs:30,note:'Par côté'},hollow_body:{mode:'time',secs:30},superman:{mode:'time',secs:30},chaise_murale:{mode:'time',secs:45},mountain_climbers:{mode:'time',secs:30},dead_bug:{mode:'bw',reps:'10',note:'Par côté'},bird_dog:{mode:'bw',reps:'10',note:'Par côté'}};
+const ITEM_DEFAULTS={squat_au_poids_du_corps:{"mode": "bw"},fentes_avant_au_poids_du_corps:{"mode": "bw"},fentes_arriere_au_poids_du_corps:{"mode": "bw"},montees_sur_banc:{"mode": "bw"},pont_fessier:{"mode": "bw"},pont_fessier_une_jambe:{"mode": "bw"},souleve_de_terre_une_jambe:{"mode": "bw", "note": "Par jambe"},nordic_genoux_cales:{"mode": "bw", "reps": "5"},mollets_debout_sur_une_marche:{"mode": "bw"},pompes_mains_surelevees:{"mode": "bw"},pompes_sur_les_genoux:{"mode": "bw"},pompes_piquees:{"mode": "bw"},dips_sur_chaise:{"mode": "bw"},rowing_serviette:{"mode": "bw"},elevations_en_y_allonge:{"mode": "bw"},rameur:{"mode": "time", "secs": 300},skierg:{"mode": "time", "secs": 240},tapis_de_course:{"mode": "time", "secs": 600},velo_elliptique:{"mode": "time", "secs": 600},assault_bike:{"mode": "time", "secs": 300},velo_appartement:{"mode": "time", "secs": 900},corde_a_sauter:{"mode": "time", "secs": 60},battle_rope:{"mode": "time", "secs": 30},burpees:{"mode": "bw", "reps": "10"},kettlebell_swing:{"reps": "15"},thruster:{"reps": "10"},wall_ball:{"reps": "15", "weight": 6},box_jump:{"mode": "bw", "reps": "10"},wall_walk:{"mode": "bw", "reps": "5"},montee_de_corde:{"mode": "bw", "reps": "3"},farmers_carry:{"mode": "time", "secs": 60},sled_push:{"reps": "4", "note": "Allers de 12,5 m"},sled_pull:{"reps": "4", "note": "Allers de 12,5 m"},planche:{mode:'time',secs:30},planche_laterale:{mode:'time',secs:30,note:'Par côté'},hollow_body:{mode:'time',secs:30},superman:{mode:'time',secs:30},chaise_murale:{mode:'time',secs:45},mountain_climbers:{mode:'time',secs:30},dead_bug:{mode:'bw',reps:'10',note:'Par côté'},bird_dog:{mode:'bw',reps:'10',note:'Par côté'}};
 const VOL_KINDS={normal:{w:1,r:1},two:{w:2,r:1},side:{w:1,r:2},both:{w:2,r:2}};
 function exerciseVol(e,t){const v=e?.vol||templateById(t?.templateId)?.exercises?.find(x=>x.id===e?.id)?.vol||VOL_DEFAULTS[e?.id]||'normal';return VOL_KINDS[v]?v:'normal'}
 function exerciseMode(e,t){const m=e?.mode||templateById(t?.templateId)?.exercises?.find(x=>x.id===e?.id)?.mode||'load';return ['load','bw','time'].includes(m)?m:'load'}
@@ -2283,54 +2302,13 @@ const ONB_PLACES=[
   {k:'street',t:'Street workout (barre de traction)',i:'🌳',gear:['Poids du corps','Barre fixe']}];
 const ONB_ZONES=[{k:'sh',t:'Épaules',i:'🦾'},{k:'lb',t:'Bas du dos',i:'🧍'},{k:'kn',t:'Genoux',i:'🦵'},{k:'wr',t:'Poignets',i:'✋'}];
 const ONB_DAYS=[[1,'Lun'],[2,'Mar'],[3,'Mer'],[4,'Jeu'],[5,'Ven'],[6,'Sam'],[0,'Dim']];
-// Candidats par mouvement : [exercice, matériel, zones sollicitées, mode]. Le premier compatible est retenu.
-const BW='Poids du corps',PULLBAR='Barre fixe';
-const ONB_SLOTS={
-  pushH:[['chest','Machine',''],['developpe_couche_a_la_machine_convergente','Machine',''],['developpe_couche_a_la_barre','Barre','sh wr'],['developpe_couche_aux_halteres','Haltères',''],['pompes_classiques',BW,'wr sh']],
-  pushInc:[['developpe_incline_a_la_machine_convergente','Machine',''],['developpe_incline_aux_halteres','Haltères','sh'],['smith','Smith machine','sh'],['pompes_pieds_sureleves',BW,'wr sh']],
-  pushV:[['developpe_epaules_a_la_machine','Machine','sh'],['developpe_epaules_assis_aux_halteres','Haltères','sh'],['developpe_militaire_debout_a_la_barre','Barre','sh lb'],['wall_walk',BW,'sh wr']],
-  lateral:[['lateral_cable','Poulie',''],['lateral_machine','Machine',''],['elevations_laterales_aux_halteres','Haltères','']],
-  pullV:[['lat_neutral','Poulie',''],['tirage_vertical_prise_large_en_pronation','Poulie','sh'],['tractions_en_prise_neutre',PULLBAR,''],['tractions_en_pronation',PULLBAR,'sh']],
-  pullH:[['row_cable','Poulie',''],['row_chest','Haltères',''],['rowing_a_un_bras_avec_haltere','Haltères',''],['rowing_buste_penche_a_la_barre','Barre','lb'],['rowing_inverse_au_poids_du_corps',BW,'']],
-  rear:[['facepull','Poulie',''],['reverse','Machine',''],['oiseau_aux_halteres_sur_banc_incline','Haltères',''],['superman',BW,'lb']],
-  squat:[['leg_press','Machine','kn'],['hack_squat_a_la_machine','Machine','kn'],['squat','Barre','kn lb'],['goblet_squat_avec_haltere','Haltères','kn'],['fentes_arriere_aux_halteres',BW,'kn','bw'],['chaise_murale',BW,'kn','time']],
-  hinge:[['souleve_de_terre_roumain_a_la_barre','Barre','lb'],['hip_thrust_a_la_machine','Machine',''],['hip_thrust_a_la_barre','Barre',''],['leg_curl','Machine',''],['fentes_arriere_aux_halteres','Haltères','kn'],['superman',BW,'lb']],
-  lunge:[['fentes_bulgares_aux_halteres','Haltères','kn'],['fentes_arriere_aux_halteres','Haltères','kn'],['presse_a_cuisses_a_une_jambe','Machine','kn'],['fentes_arriere_aux_halteres',BW,'kn','bw']],
-  legIso:[['leg_curl','Machine',''],['leg_extension','Machine','kn'],['hip_thrust_a_la_machine','Machine',''],['chaise_murale',BW,'kn','time']],
-  calves:[['mollets_debout_a_la_machine','Machine',''],['mollets_assis_a_la_machine','Machine','']],
-  biceps:[['curl_alterne_aux_halteres','Haltères',''],['curl_low','Poulie',''],['curl_marteau_aux_halteres','Haltères',''],['curl_a_la_barre_ez_debout','Barre','wr']],
-  triceps:[['pushdown','Poulie',''],['extension_a_la_corde_poulie_haute','Poulie',''],['extension_au_dessus_de_la_tete_avec_un_haltere_a_deux_mains','Haltères','sh'],['dips_a_la_machine_assise','Machine','sh'],['pompes_diamant',BW,'wr sh']],
-  core:[['planche',BW,'','time'],['dead_bug',BW,''],['crunch_inverse',BW,'lb'],['releves_de_jambes_suspendu_a_la_barre',PULLBAR,''],['bird_dog',BW,''],['hollow_body',BW,'lb','time'],['planche_laterale',BW,'sh','time']],
-  cardio:[['rameur','Machine','lb','time'],['velo_appartement','Machine','','time'],['burpees',BW,'wr kn','time'],['mountain_climbers',BW,'wr','time']]
-};
-const ONB_SPLITS={
-  1:[['Corps complet','🔥',['squat','pushH','pullH','hinge','lateral','core']]],
-  2:[['Corps complet A','🔥',['squat','pushH','pullH','lateral','biceps','core']],['Corps complet B','⚡',['hinge','pushInc','pullV','lunge','triceps','core']]],
-  3:[['Corps complet A','🔥',['squat','pushH','pullH','lateral','biceps','core']],['Corps complet B','⚡',['hinge','pushInc','pullV','lunge','triceps','core']],['Corps complet C','💥',['lunge','pushV','pullH','legIso','rear','core']]],
-  4:[['Haut du corps A','💪',['pushH','pullH','pushV','pullV','lateral','biceps','triceps']],['Bas du corps A','🦵',['squat','hinge','legIso','calves','core']],['Haut du corps B','🦾',['pushInc','pullV','lateral','pullH','rear','triceps','biceps']],['Bas du corps B','🍑',['hinge','lunge','legIso','calves','core']]],
-  5:[['Poussée','💪',['pushH','pushInc','pushV','lateral','triceps']],['Tirage','🦾',['pullV','pullH','rear','biceps','core']],['Jambes','🦵',['squat','hinge','lunge','legIso','calves']],['Haut du corps','🔥',['pushInc','pullH','lateral','biceps','triceps']],['Bas du corps','🍑',['hinge','lunge','legIso','calves','core']]],
-  6:[['Poussée A','💪',['pushH','pushInc','pushV','lateral','triceps']],['Tirage A','🦾',['pullV','pullH','rear','biceps','core']],['Jambes A','🦵',['squat','hinge','lunge','legIso','calves']],['Poussée B','🔥',['pushInc','pushH','lateral','triceps','core']],['Tirage B','⚡',['pullH','pullV','rear','biceps','calves']],['Jambes B','🍑',['hinge','lunge','squat','legIso','core']]]
-};
-function onbPick(slot,gear,zones,used){for(const [id,g,z,mode] of ONB_SLOTS[slot]||[]){if(!gear.includes(g))continue;if(z&&z.split(' ').some(x=>zones.includes(x)))continue;if(used.has(id))continue;if(!EX_MUSCLE[id])continue;return {id,mode,gear:g}}return null}
-function onbScheme(goal,level,compound){const beg=level==='beginner';
-  if(goal==='strength')return compound?{sets:beg?3:4,reps:beg?6:5}:{sets:3,reps:8};
-  if(goal==='gain')return compound?{sets:beg?3:4,reps:beg?10:8}:{sets:3,reps:12};
-  if(goal==='loss'||goal==='recomp')return compound?{sets:3,reps:10}:{sets:3,reps:15};
-  return compound?{sets:3,reps:10}:{sets:2,reps:12}}
-const ONB_COMPOUND=new Set(['pushH','pushInc','pushV','pullV','pullH','squat','hinge','lunge']);
-function onbGenerate(q){const place=ONB_PLACES.find(p=>p.k===q.place)||ONB_PLACES[0],gear=place.gear,zones=q.zones||[];
-  const n=Math.max(1,Math.min(6,(q.days||[]).length||3)),split=ONB_SPLITS[n],per=q.minutes<=45?4:q.minutes>=75?7:5;
-  const total=Object.values(ONB_SLOTS).flat().filter(([id,g])=>gear.includes(g)&&EX_MUSCLE[id]).length;
-  const sessions=split.map(([title,icon,slots])=>{const used=new Set(),items=[];
-    for(const slot of slots){if(items.length>=per)break;const p=onbPick(slot,gear,zones,used);if(!p)continue;used.add(p.id);
-      const sc=onbScheme(q.goal,q.level,ONB_COMPOUND.has(slot)),it={id:p.id,sets:sc.sets};
-      if(p.mode==='time'||slot==='core'&&p.id==='planche'){it.mode='time';it.secs=slot==='cardio'?600:40;it.sets=slot==='cardio'?1:3}
-      else{it.reps=sc.reps;if(p.mode==='bw'||p.gear===BW||p.gear===PULLBAR)it.mode='bw'}
-      items.push(it)}
-    if((q.goal==='loss'||q.goal==='recomp')&&q.minutes>=45){const c=onbPick('cardio',gear,zones,new Set());if(c)items.push({id:c.id,sets:1,mode:'time',secs:600})}
-    return {title,icon,exercises:items}}).filter(s=>s.exercises.length);
-  const days=(q.days||[]).slice().sort((a,b)=>(a||7)-(b||7));
-  return {sessions,days,kept:new Set(sessions.flatMap(s=>s.exercises.map(e=>e.id))).size,total}}
+// Programme : moteur Coach STING (program-coach.js)
+const ONB_LEVELS={beginner:'beginner',inter:'intermediate',adv:'advanced'};
+const ONB_FOCUS=[{k:'pecs',t:'Pectoraux',i:'🛡️'},{k:'dos',t:'Dos',i:'🦅'},{k:'epaules',t:'Épaules',i:'🏐'},{k:'bras',t:'Bras',i:'💪'},{k:'jambes',t:'Cuisses',i:'🦵'},{k:'fessiers',t:'Fessiers',i:'🍑'},{k:'abdos',t:'Abdos',i:'🍫'},{k:'mollets',t:'Mollets',i:'🦶'}];
+let onbGenCache=null;
+function onbGenerate(q){const key=JSON.stringify([q.goal,q.level,q.place,q.days,q.minutes,q.zones,q.priorities,q.seed]);if(onbGenCache&&onbGenCache.key===key)return onbGenCache.g;
+  const g=window.StingCoach.generate({goal:q.goal||'fit',level:ONB_LEVELS[q.level]||'beginner',place:q.place||'gym',days:q.days,minutes:q.minutes||60,zones:q.zones||[],priorities:q.priorities||[],seed:q.seed},{groupOf:EX_MUSCLE,gearOf:id=>movementData[id]?.gear,muscles:officialMuscles});
+  g.kept=new Set(g.sessions.flatMap(s=>s.exercises.map(e=>e.id))).size;onbGenCache={key,g};return g}
 function onbNutrition(q){const {age,height,weight,sex}=q;if(!(age>=18&&height>=100&&weight>=30&&(sex==='m'||sex==='f')))return null;
   const n=(q.days||[]).length,activity=n<=2?1.4:n<=4?1.6:1.8,bmi=weight/(height/100)**2,mode=q.goal==='gain'?'gain':(q.goal==='loss'||q.goal==='recomp')?'loss':'maintain';
   const resting=10*weight+6.25*height-5*age+(sex==='m'?5:-161),cal=Math.round((resting*activity+(mode==='gain'?250:mode==='loss'?-250:0))/10)*10;
@@ -2342,10 +2320,11 @@ function onbProjection(q){const {weight:w,target:t}=q;if(!(w>0&&t>0)||Math.abs(t
 const onbKey='sting_lab_onboarding_v1';
 const onb=document.createElement('dialog');onb.className='welcome-screen onb-screen';onb.setAttribute('aria-labelledby','onbTitle');document.body.append(onb);
 let onbQ={},onbStep=0,onbOpts={};
-function onbSteps(){const s=['name','goal','profile'];if(onbQ.goal==='loss'||onbQ.goal==='gain')s.push('target');s.push('level','place','days','minutes','zones','build','summary');return s}
+function onbSteps(){if(onbOpts.express)return ['goal','focus','level','place','days','minutes','zones','build','summary'];const s=['name','goal','profile'];if(onbQ.goal==='loss'||onbQ.goal==='gain')s.push('target');s.push('level','place','days','minutes','focus','zones','build','summary');return s}
 function openOnboarding(opts={}){onbOpts=opts;const p=db.goals.profile||{},lastW=[...db.body].filter(b=>b.weight>0).sort((a,b)=>b.date.localeCompare(a.date))[0]?.weight;
-  onbQ={firstName:labPreferences.firstName||'',goal:'',sex:p.sex||'',age:Number(p.age)||null,height:Number(p.height)||null,weight:Number(lastW||p.weight)||null,target:null,level:'',place:'',days:[1,3,5],minutes:60,zones:[]};
-  onbStep=opts.first?0:1;onbRender();if(!onb.open)onb.showModal()}
+  onbQ={firstName:labPreferences.firstName||'',goal:'',sex:p.sex||'',age:Number(p.age)||null,height:Number(p.height)||null,weight:Number(lastW||p.weight)||null,target:null,level:'',place:'',days:[1,3,5],minutes:60,zones:[],priorities:[],seed:Date.now()%2147483647};
+  const pp=db.program;if(opts.express&&pp){Object.assign(onbQ,{goal:pp.goal||'',level:pp.level||'',place:pp.place||'',days:Array.isArray(pp.days)&&pp.days.length?pp.days.slice():[1,3,5],minutes:pp.minutes||60,zones:Array.isArray(pp.zones)?pp.zones.slice():[],priorities:Array.isArray(pp.priorities)?pp.priorities.slice():[]})}
+  onbStep=opts.first||opts.express?0:1;onbRender();if(!onb.open)onb.showModal()}
 function onbRecommended(){const {weight:w,height:h,goal}=onbQ;if(!w)return null;const minW=h?Math.ceil(18.5*(h/100)**2):30;
   if(goal==='loss')return Math.max(minW,Math.round((h?Math.max(22*(h/100)**2,w*0.9):w*0.92)*2)/2);if(goal==='gain')return Math.round((w+4)*2)/2;return null}
 const onbChoice=(key,list,multi=false)=>`<div class="onb-cards">${list.map(o=>{const on=multi?(onbQ[key]||[]).includes(o.k):onbQ[key]===o.k;return `<button type="button" class="onb-card${on?' active':''}" data-onb-set="${key}" data-v="${o.k}" aria-pressed="${on}"><span class="onb-ico" aria-hidden="true">${o.i}</span><span><b>${safe(o.t)}</b>${o.d?`<small>${safe(o.d)}</small>`:''}</span></button>`}).join('')}</div>`;
@@ -2364,12 +2343,14 @@ function onbRender(){const steps=onbSteps(),step=steps[Math.min(onbStep,steps.le
   else if(step==='level'){body=`<h1 id="onbTitle" class="onb-q">Ton niveau<br><span>en musculation ?</span></h1>${onbChoice('level',[{k:'beginner',t:'Débutant',i:'🌱',d:'Moins de 6 mois'},{k:'inter',t:'Intermédiaire',i:'📈',d:'6 mois à 2 ans'},{k:'adv',t:'Confirmé',i:'🏆',d:'Plus de 2 ans'}])}`;canNext=!!q.level}
   else if(step==='place'){body=`<h1 id="onbTitle" class="onb-q">D’habitude,<br><span>où tu t’entraînes ?</span></h1>${onbChoice('place',ONB_PLACES)}`;canNext=!!q.place}
   else if(step==='days'){body=`<h1 id="onbTitle" class="onb-q">Quels jours<br><span>tu veux t’entraîner ?</span></h1><div class="onb-days">${ONB_DAYS.map(([d,l])=>`<button type="button" class="onb-day${q.days.includes(d)?' active':''}" data-onb-day="${d}" aria-pressed="${q.days.includes(d)}">${l}</button>`).join('')}</div><p class="onb-count">${q.days.length} jour${q.days.length>1?'s':''} par semaine</p>${q.days.length>6?'<p class="hint">Garde au moins un jour de repos : le muscle se construit pendant la récupération.</p>':''}`;canNext=q.days.length>=1&&q.days.length<=6}
-  else if(step==='minutes'){body=`<h1 id="onbTitle" class="onb-q">Combien de temps<br><span>par séance ?</span></h1>${onbChoice('minutes',[{k:45,t:'45 minutes',i:'⏱',d:'Court et efficace'},{k:60,t:'1 heure',i:'⏱',d:'Le classique'},{k:75,t:'1 h 15 et plus',i:'⏱',d:'Séances complètes'}])}`}
+  else if(step==='focus'){body=`<h1 id="onbTitle" class="onb-q">Quels muscles<br><span>en priorité ?</span></h1><p class="hint">Jusqu’à 3. Ils auront plus de séries, plus souvent et en début de séance. Le reste du corps reste travaillé.</p>${onbChoice('priorities',ONB_FOCUS,true)}<button type="button" class="chip${!q.priorities.length?' active':''}" data-onb="nofocus">Aucun : programme équilibré</button>`}
+  else if(step==='minutes'){body=`<h1 id="onbTitle" class="onb-q">Combien de temps<br><span>par séance ?</span></h1>${onbChoice('minutes',[{k:30,t:'30 minutes',i:'⚡',d:'Express'},{k:45,t:'45 minutes',i:'⏱',d:'Court et efficace'},{k:60,t:'1 heure',i:'⏱',d:'Le classique'},{k:75,t:'1 h 15 et plus',i:'⏱',d:'Séances complètes'}])}`}
   else if(step==='zones'){body=`<h1 id="onbTitle" class="onb-q">Pour finir,<br><span>une zone sensible ?</span></h1><p class="hint">Les exercices qui la sollicitent seront remplacés par des alternatives plus douces. Si tu as une douleur, demande l’avis d’un professionnel de santé.</p>${onbChoice('zones',ONB_ZONES,true)}<button type="button" class="chip${!q.zones.length?' active':''}" data-onb="nozone">Aucune</button>`;next='Créer mon programme'}
-  else if(step==='build'){const g=onbGenerate(q),nu=onbNutrition(q);body=`<h1 id="onbTitle" class="onb-q">On crée<br><span>ton programme…</span></h1><ul class="onb-build">${[['👤','Ton profil',[q.sex==='f'?'Femme':q.sex==='m'?'Homme':'',q.age?q.age+' ans':'',q.height?q.height+' cm':'',q.weight?String(q.weight).replace('.',',')+' kg':''].filter(Boolean).join(' · ')||'Profil'],['🎯','Ton objectif',(ONB_GOALS.find(x=>x.k===q.goal)?.t||'Rester en forme')+(q.target?' · '+String(q.target).replace('.',',')+' kg':'')],['🏋️','Tes exercices',g.kept+' retenus sur '+g.total],['🍽️','Tes repas',nu&&!nu.blocked?nu.cal+' kcal par jour':'Objectifs à définir plus tard']].map(([i,t,d],k)=>`<li style="animation-delay:${k*0.6}s"><span>${i}</span><span><b>${t}</b><small>${safe(d)}</small></span><em aria-hidden="true">✓</em></li>`).join('')}</ul>`;canNext=false;next='';setTimeout(()=>{if(onb.open&&onbSteps()[onbStep]==='build'){onbStep++;onbRender()}},2700)}
-  else if(step==='summary'){const g=onbGenerate(q),nu=onbNutrition(q),pr=onbProjection(q),dl=new Set(g.days);
+  else if(step==='build'){const g=onbGenerate(q),nu=onbOpts.express?null:onbNutrition(q);body=`<h1 id="onbTitle" class="onb-q">On crée<br><span>ton programme…</span></h1><ul class="onb-build">${[...(onbOpts.express?[]:[['👤','Ton profil',[q.sex==='f'?'Femme':q.sex==='m'?'Homme':'',q.age?q.age+' ans':'',q.height?q.height+' cm':'',q.weight?String(q.weight).replace('.',',')+' kg':''].filter(Boolean).join(' · ')||'Profil']]),['🎯','Ton objectif',(ONB_GOALS.find(x=>x.k===q.goal)?.t||'Rester en forme')+(q.target?' · '+String(q.target).replace('.',',')+' kg':'')],['🏋️','Tes exercices',g.kept+' exercices choisis pour toi'+(q.priorities?.length?' · priorité '+q.priorities.map(k=>ONB_FOCUS.find(f=>f.k===k)?.t.toLowerCase()).join(', '):'')],...(onbOpts.express?[['📅','Ta semaine',q.days.length+' séance'+(q.days.length>1?'s':'')+' de '+q.minutes+' min']]:[['🍽️','Tes repas',nu&&!nu.blocked?nu.cal+' kcal par jour':'Objectifs à définir plus tard']])].map(([i,t,d],k)=>`<li style="animation-delay:${k*0.6}s"><span>${i}</span><span><b>${t}</b><small>${safe(d)}</small></span><em aria-hidden="true">✓</em></li>`).join('')}</ul>`;canNext=false;next='';setTimeout(()=>{if(onb.open&&onbSteps()[onbStep]==='build'){onbStep++;onbRender()}},onbOpts.express?2000:2700)}
+  else if(step==='summary'){const g=onbGenerate(q),nu=onbOpts.express?null:onbNutrition(q),pr=onbOpts.express?null:onbProjection(q),dl=new Set(g.days);
     body=`<h1 id="onbTitle" class="onb-q">${name?name+', ':''}ton programme<br><span>est prêt.</span></h1>
-    <div class="card onb-sum"><div class="card-title"><h2>Ton programme</h2><small>${g.sessions.length} séance${g.sessions.length>1?'s':''} par semaine</small></div><div class="onb-week">${ONB_DAYS.map(([d,l])=>`<span class="${dl.has(d)?'on':''}">${l[0]}</span>`).join('')}</div><ol class="onb-sessions">${g.sessions.map((s,i)=>`<li><span>${s.icon}</span><span><b>${safe(s.title)}</b><small>${ONB_DAYS.find(([d])=>d===g.days[i%g.days.length])?.[1]||''} · ${s.exercises.length} exercices · ~${q.minutes} min</small></span></li>`).join('')}</ol><p class="hint">Tes charges s’adaptent dès ta première séance : STING retient ce que tu soulèves et te le propose la fois suivante.</p></div>
+    <div class="card onb-sum"><div class="card-title"><h2>Ton programme</h2><small>${g.sessions.length} séance${g.sessions.length>1?'s':''} par semaine</small></div><div class="onb-week">${ONB_DAYS.map(([d,l])=>`<span class="${dl.has(d)?'on':''}">${l[0]}</span>`).join('')}</div><ol class="onb-sessions">${g.sessions.map((s,i)=>`<li><details><summary><span>${s.icon}</span><span><b>${safe(s.title)}</b><small>${ONB_DAYS.find(([d])=>d===g.days[i%g.days.length])?.[1]||''} · ${s.exercises.length} exercices · ~${q.minutes} min</small></span></summary><ul class="onb-ex">${s.exercises.map(e=>`<li${e.link?' class="linked"':''}><b>${safe(exerciseLabel(e.id))}</b><small>${e.mode==='time'?(e.sets>1?e.sets+' × ':'')+(e.secs>=120?Math.round(e.secs/60)+' min':e.secs+' s'):e.sets+' × '+safe(e.reps||'')}${e.link?' · 🔗 enchaîné avec le suivant':''}${e.note?' · '+safe(e.note):''}</small></li>`).join('')}</ul></details></li>`).join('')}</ol><p class="hint">Touche une séance pour voir ses exercices. Tout reste modifiable ensuite.</p></div>
+    <div class="card onb-sum"><div class="card-title"><h2>Pourquoi ce programme</h2></div><ul class="onb-why">${g.why.map(w=>`<li>${safe(w)}</li>`).join('')}<li>Cycle de 4 semaines : STING te guide semaine après semaine (charges, répétitions, semaine plus légère).</li></ul><button type="button" class="btn outline full" data-onb="regen">🔄 Une autre version</button>${db.program?.sessions?.length?'<p class="hint">Ton programme actuel sera remplacé. Tes séances passées restent dans ton historique.</p>':''}</div>
     ${nu&&!nu.blocked?`<div class="card onb-sum"><div class="card-title"><h2>Tes repas</h2><small>estimation</small></div><div class="onb-macros"><span><b>${nu.cal}</b>kcal/jour</span><span><b>${nu.pro} g</b>protéines</span><span><b>${nu.carbs} g</b>glucides</span><span><b>${nu.fat} g</b>lipides</span></div><p class="hint">Estimation à ajuster selon ton ressenti et l’évolution de ton poids.</p></div>`:nu?.blocked?'<div class="card onb-sum"><p class="hint">Pour ton profil, STING ne calcule pas d’objectif calorique automatique : demande un objectif adapté à un professionnel de santé.</p></div>':''}
     ${pr?`<div class="card onb-sum onb-proj"><span aria-hidden="true">📍</span><span><small>Ta date d’arrivée</small><b>${String(q.target).replace('.',',')} kg vers le ${new Date(pr.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</b><small>à un rythme ${q.target<q.weight?'d’environ 0,5 kg':'d’environ 0,25 kg'} par semaine, que tu peux tenir</small></span></div>`:''}`;next='C’est parti 🐝'}
   onb.innerHTML=`<div class="welcome-inner onb-inner">${head}<div class="onb-body" data-step="${step}">${body}</div><p class="fs-error" data-onb-error></p>${next?`<div class="welcome-foot"><button type="button" class="btn full fs-big" data-onb="next" ${canNext?'':'disabled'}>${next}</button></div>`:''}</div>`;
@@ -2378,8 +2359,10 @@ function onbRead(){onb.querySelectorAll('[data-onb-in]').forEach(i=>{const k=i.d
 function onbValidate(step){const q=onbQ;if(step==='profile'){if(q.age!=null&&(!Number.isInteger(q.age)||q.age<14||q.age>100))return 'Indique un âge entre 14 et 100 ans, ou laisse vide.';if(q.height!=null&&(q.height<120||q.height>230))return 'Indique une taille entre 120 et 230 cm, ou laisse vide.';if(q.weight!=null&&(q.weight<30||q.weight>300))return 'Indique un poids entre 30 et 300 kg, ou laisse vide.'}return ''}
 function onbFinish(save){if(save){const q=onbQ,g=onbGenerate(q),nu=onbNutrition(q),pr=onbProjection(q);
     if(q.firstName){labPreferences.firstName=q.firstName;labFirstNameInput.value=q.firstName;saveLabPreferences();applyLabPreferences()}
-    update(()=>{const ids=g.sessions.map(s=>{const id=uuid();db.templates.push({id,title:s.title,icon:s.icon,groups:[...new Set(s.exercises.map(e=>EX_MUSCLE[e.id]))].join(', '),exercises:s.exercises,program:true});return id});
-      db.program={createdAt:today(),goal:q.goal,place:q.place,level:q.level,minutes:q.minutes,zones:q.zones,days:g.days,sessions:ids.map((id,i)=>({templateId:id,day:g.days[i%g.days.length]})),cal:nu&&!nu.blocked?nu.cal:null,pro:nu&&!nu.blocked?nu.pro:null,target:q.target??null,arrival:pr?.date||null};
+    update(()=>{const old=new Set((db.program?.sessions||[]).map(x=>x.templateId));if(old.size)db.templates=db.templates.filter(t=>!(t.program&&old.has(t.id)));
+      const ids=g.sessions.map(s=>{const id=uuid();db.templates.push({id,title:s.title,icon:s.icon,groups:[...new Set(s.exercises.map(e=>EX_MUSCLE[e.id]))].join(', '),exercises:s.exercises,program:true});return id});
+      const keepN=onbOpts.express&&db.program?{cal:db.program.cal??null,pro:db.program.pro??null,target:db.program.target??null,arrival:db.program.arrival??null}:null;
+      db.program={createdAt:today(),cycleStart:today(),goal:q.goal,place:q.place,level:q.level,minutes:q.minutes,zones:q.zones,priorities:q.priorities||[],seed:q.seed,why:g.why,days:g.days,sessions:ids.map((id,i)=>({templateId:id,day:g.days[i%g.days.length]})),cal:nu&&!nu.blocked?nu.cal:null,pro:nu&&!nu.blocked?nu.pro:null,target:q.target??null,arrival:pr?.date||null};if(keepN)Object.assign(db.program,keepN);if(onbOpts.express)return;
       const mode=q.goal==='gain'?'gain':(q.goal==='loss'?'loss':null);
       db.goals={...db.goals,profile:{...(db.goals.profile||{}),...(q.age?{age:q.age}:{}),...(q.height?{height:q.height}:{}),...(q.weight?{weight:q.weight}:{}),...(q.sex?{sex:q.sex}:{}),...(nu&&!nu.blocked?{activity:String(nu.activity)}:{}),...(mode?{mode}:{})},...(nu&&!nu.blocked?{cal:nu.cal,pro:nu.pro}:{})};
       if(q.weight){const d=today(),ex=db.body.find(b=>b.date===d);if(ex)ex.weight=q.weight;else db.body.push({id:uuid(),date:d,weight:q.weight,waist:null,arm:null,chest:null,photo:''})}
@@ -2393,24 +2376,29 @@ onb.addEventListener('cancel',e=>{e.preventDefault();if(!onbOpts.first)onbFinish
 onb.addEventListener('input',e=>{const i=e.target.closest('[data-onb-in]');if(!i)return;onbRead();if(i.dataset.onbIn==='target'){const t=onb.querySelector('[data-onb-target]');if(t)t.textContent=String(onbQ.target).replace('.',',');haptic('tap')}});
 onb.addEventListener('click',e=>{const steps=onbSteps(),step=steps[onbStep];onbRead();
   const set=e.target.closest('[data-onb-set]');if(set){const k=set.dataset.onbSet,raw=set.dataset.v,v=k==='minutes'?Number(raw):raw;
-    if(k==='zones'){onbQ.zones=onbQ.zones.includes(v)?onbQ.zones.filter(x=>x!==v):[...onbQ.zones,v]}else{onbQ[k]=onbQ[k]===v&&k==='sex'?'':v;if(k==='goal')onbQ.target=null}
+    if(k==='zones'){onbQ.zones=onbQ.zones.includes(v)?onbQ.zones.filter(x=>x!==v):[...onbQ.zones,v]}
+    else if(k==='priorities'){const cur=onbQ.priorities||[];if(cur.includes(v))onbQ.priorities=cur.filter(x=>x!==v);else if(cur.length>=3){notify('3 muscles prioritaires maximum');return}else onbQ.priorities=[...cur,v]}else{onbQ[k]=onbQ[k]===v&&k==='sex'?'':v;if(k==='goal')onbQ.target=null}
     haptic('tap');onbRender();return}
   const day=e.target.closest('[data-onb-day]');if(day){const d=Number(day.dataset.onbDay);onbQ.days=onbQ.days.includes(d)?onbQ.days.filter(x=>x!==d):[...onbQ.days,d];haptic('tap');onbRender();return}
   const a=e.target.closest('[data-onb]')?.dataset.onb;if(!a)return;
   if(a==='rec'){onbQ.target=Number(e.target.closest('[data-onb]').dataset.v);onbRender();return}
   if(a==='nozone'){onbQ.zones=[];onbRender();return}
+  if(a==='nofocus'){onbQ.priorities=[];onbRender();return}
+  if(a==='regen'){onbQ.seed=(onbQ.seed*48271+12345)%2147483647||7;haptic('tap');const y=onb.scrollTop;onbRender();onb.scrollTop=y;notify('Nouvelle version générée');return}
   if(a==='back'){onbStep=Math.max(0,onbStep-1);onbRender();return}
-  if(a==='skip'){if(step==='name'||!onbOpts.first&&step==='goal'){onbFinish(false);return}onbStep++;onbRender();return}
+  if(a==='skip'){if(step==='name'||!onbOpts.first&&step==='goal'){onbFinish(false);return}if(onbOpts.express&&step==='focus')onbQ.priorities=[];onbStep++;onbRender();return}
   if(a==='next'){const err=onbValidate(step);if(err){onb.querySelector('[data-onb-error]').textContent=err;haptic('warning');return}
     if(step==='summary'){onbFinish(true);return}onbStep++;onbRender()}});
 // Carte « Ton programme » sur la page Sport
 const progCard=document.createElement('div');progCard.className='card';progCard.id='programCard';
 $('#workoutChoices').prepend(progCard);
 function renderProgramCard(){const p=db.program,ok=p&&Array.isArray(p.sessions)&&p.sessions.some(s=>templateById(s.templateId));
-  if(!ok){progCard.innerHTML='<div class="prog-cta"><span aria-hidden="true">✨</span><span><b>Crée ton programme personnalisé</b><small>1 minute de questions : séances, calories et date d’arrivée adaptées à toi.</small></span></div><button type="button" class="btn sm" data-onb-open>Créer mon programme</button>';return}
+  if(!ok){progCard.innerHTML='<div class="prog-cta"><span aria-hidden="true">✨</span><span><b>STING crée ton programme</b><small>Ton objectif, tes muscles prioritaires, tes jours, ton matériel : un programme complet fait pour toi.</small></span></div><button type="button" class="btn sm" data-onb-open>✨ Crée-le pour moi</button>';return}
   const wd=new Date().getDay(),todays=p.sessions.find(s=>s.day===wd&&templateById(s.templateId));
-  progCard.innerHTML=`<div class="card-title"><h2>Ton programme</h2><button type="button" class="btn outline sm" data-onb-open>Refaire</button></div><div class="onb-week">${ONB_DAYS.map(([d,l])=>`<span class="${p.days.includes(d)?'on':''}${d===wd?' today':''}">${l[0]}</span>`).join('')}</div>${todays?`<button type="button" class="btn full mt12" data-open-workout="${safe(todays.templateId)}">▶ Séance du jour : ${safe(templateById(todays.templateId).title)}</button>`:'<p class="hint mt12">Pas de séance prévue aujourd’hui : récupère bien 😴</p>'}${p.arrival&&p.target?`<p class="hint">📍 Objectif ${String(p.target).replace('.',',')} kg vers le ${new Date(p.arrival+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p>`:''}`}
-document.addEventListener('click',e=>{if(e.target.closest('[data-onb-open]'))openOnboarding({first:false})});
+  const start=p.cycleStart||p.createdAt,wk=validDate(start)?Math.floor((Date.parse(today())-Date.parse(start))/6048e5):0,cw=wk%4+1;
+  const tips=['Trouve tes charges : finis chaque série avec 2 répétitions en réserve.','Ajoute 1 répétition par série par rapport à la semaine 1.','Monte la charge dès que tu atteins le haut de la fourchette de répétitions.','Semaine plus légère : une série de moins par exercice et des charges un peu plus basses. Tu reviens plus fort.'];
+  progCard.innerHTML=`<div class="card-title"><h2>Ton programme</h2><button type="button" class="btn outline sm" data-onb-open>Refaire</button></div><p class="prog-cycle"><b>Semaine ${cw} sur 4</b> · ${tips[cw-1]}</p>${wk>=8&&cw===1?'<p class="hint">Ça fait 2 cycles : envie de nouveaux exercices ? Touche « Refaire » et choisis « Une autre version ».</p>':''}<div class="onb-week">${ONB_DAYS.map(([d,l])=>`<span class="${p.days.includes(d)?'on':''}${d===wd?' today':''}">${l[0]}</span>`).join('')}</div>${todays?`<button type="button" class="btn full mt12" data-open-workout="${safe(todays.templateId)}">▶ Séance du jour : ${safe(templateById(todays.templateId).title)}</button>`:'<p class="hint mt12">Pas de séance prévue aujourd’hui : récupère bien 😴</p>'}${p.arrival&&p.target?`<p class="hint">📍 Objectif ${String(p.target).replace('.',',')} kg vers le ${new Date(p.arrival+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p>`:''}`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-onb-open],[data-coach-open]'))openOnboarding({first:false,express:true})});
 renderProgramCard();
 
 // ===== Notifications (appli iPhone) : rappels programmés sur le téléphone, sans serveur =====
